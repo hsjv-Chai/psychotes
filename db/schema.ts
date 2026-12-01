@@ -1,0 +1,17 @@
+import { sqliteTable, integer, text, index } from 'drizzle-orm/sqlite-core';
+
+export const banks = sqliteTable('banks', {
+  slot: integer('slot').primaryKey(),
+  name: text('name').notNull(),
+  questions: text('questions').notNull(),
+  revision: text('revision').notNull(),
+});
+
+export const forms = sqliteTable('forms', {
+  token: text('token').primaryKey(),
+  mode: text('mode').notNull(),
+  questions: text('questions').notNull(),
+  answers: text('answers'),
+  receipt: text('receipt').notNull().unique(),
+  submitted: integer('submitted'),
+}, t => [index('forms_mode_submitted').on(t.mode, t.submitted)]);

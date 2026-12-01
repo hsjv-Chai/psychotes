@@ -1,0 +1,62 @@
+import {currentBanks, database, isAdmin, json, readBody} from '../../../lib/survey/server';
+import {demoBanks, parseBank, type Drawn} from '../../../lib/survey/banks';
+
+export const dynamic = 'force-dynamic';
+const denied = () => json({error:'请使用管理员账号登录。'},403);
+const identity = (q: Drawn) => JSON.stringify([q.slot,q.id,q.stem,q.options]);
+
+export async function GET(req: Request) {
+  if (!await isAdmin()) return denied();
+  const params = new URL(req.url).searchParams;
+  const mode = params.get('mode') === 'live' ? 'live' : 'demo';
+  const db = database();
+  const tab = params.get('tab');
+  if (tab === 'banks') {
+    const banks = await currentBanks();
+    return json(banks.map(b => ({slot:b.slot,name:b.name,count:b.questions.length,revision:b.revision})));
+  }
+  if (tab === 'records') {
+    const page = Math.max(0, parseInt(params.get('page') || '0',10) || 0);
+    const rows = await db.prepare('SELECT receipt,submitted FROM forms WHERE mode=? AND submitted IS NOT NULL ORDER BY submitted DESC, receipt LIMIT 31 OFFSET ?').bind(mode,page*30).all();
+    return json({records:rows.results.slice(0,30),more:rows.results.length>30});
+  }
+  if (tab === 'detail') {
+    const row = await db.prepare('SELECT questions,answers,submitted,receipt FROM forms WHERE mode=? AND receipt=? AND submitted IS NOT NULL').bind(mode,params.get('receipt') || '').first<{questions:string;answers:string; submitted:number;receipt:string}>();
+    return row ? json({...row,questions:JSON.parse(row.questions),answers:JSON.parse(row.answers)}) : json({error:'没有找到这份答卷。'},404);
+  }
+  if (tab === 'stats') {
+    const banks = mode === 'demo' ? demoBanks : await currentBanks();
+    const stats = new Map<string,{q:Drawn;votes:number[];current:boolean}>();
+    for (const b of banks) for (const item of b.questions) {
+      const q = {...item,slot:b.slot,bank:b.name};
+      stats.set(identity(q),{q,votes:[0,0,0,0],current:true});
+    }
+    const rows = await db.prepare(`SELECT q.value AS question, json_extract(f.answers,'$[' || q.key || ']') AS choice, count(*) AS n
+      FROM forms f, json_each(f.questions) q WHERE f.mode=? AND f.submitted IS NOT NULL GROUP BY q.value,choice`).bind(mode).all<{question:string;choice:number;n:number}>();
+    for (const row of rows.results) {
+      const q:Drawn = JSON.parse(row.question);
+      const key = identity(q);
+      const entry = stats.get(key) ?? {q,votes:[0,0,0,0],current:false};
+      entry.votes[row.choice] += row.n;
+      stats.set(key,entry);
+    }
+    return json([...stats.values()].sort((a,b)=>a.q.slot-b.q.slot || a.q.id.localeCompare(b.q.id)));
+  }
+  return json({error:'未知页面。'},400);
+}
+
+export async function POST(req: Request) {
+  if (!await isAdmin()) return denied();
+  const b = await readBody(req);
+  if (!b || typeof b.slot !== 'number' || !Number.isInteger(b.slot) || b.slot<1 || b.slot>8 || typeof b.source !== 'string') return json({error:'请选择题库和 Markdown 文件。'},400);
+  let bank;
+  try { bank = parseBank(b.source); } catch (e) {return json({error:(e as Error).message},400);}
+  if (b.action === 'preview') return json(bank);
+  if (b.action !== 'import') return json({error:'未知操作。'},400);
+  const db = database();
+  const values = [bank.name, JSON.stringify(bank.questions), crypto.randomUUID()];
+  const change = typeof b.revision === 'string'
+    ? await db.prepare('UPDATE banks SET name=?, questions=?, revision=? WHERE slot=? AND revision=?').bind(...values,b.slot,b.revision).run()
+    : await db.prepare('INSERT OR IGNORE INTO banks(name, questions, revision, slot) VALUES(?,?,?,?)').bind(...values,b.slot).run();
+  return change.meta.changes ? json({ok:true}) : json({error:'此题库已在其他页面更新，请重新载入并预览。'},409);
+}

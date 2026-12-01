@@ -1,0 +1,91 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {request} from '../../lib/survey/client';
+import {letters, maxFileBytes, type Question,type Drawn,type Mode} from '../../lib/survey/banks';
+type Slot = {slot:number;name:string;count:number;revision:string};
+type Preview = {name:string;questions:Question[]};
+type RecordRow = {receipt:string;submitted:number};
+type Detail = RecordRow & {questions:Drawn[];answers:number[]};
+type Stat = {q:Drawn;votes:number[];current:boolean};
+const tabs = ['题库管理','答卷记录','选项统计'];
+const fmt = (t:number)=> new Date(t).toLocaleString('zh-CN',{hour12:false});
+function useData<T>(url:string) {
+  const [data,setData]=useState<T|null>(null);
+  const [err,setErr]=useState('');
+  const [revision,refresh]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    setData(null);setErr('');
+    request<T>(url).then(x=>{if(active)setData(x);}).catch(e=>{if(active)setErr(e.message);});
+    return ()=>{active=false;};
+  },[url,revision]);
+  return {data,err,reload:()=>refresh(x=>x+1)};
+}
+function ErrorBox({error,retry}:{error:string;retry?:()=>void}) {
+  return error ? <div className="notice" role="alert">{error} {retry && <button className="secondary" onClick={retry}>重新载入</button>}</div> : null;
+}
+function Importer({banks,done}:{banks:Slot[];done:()=>void}) {
+  const [slot,setSlot]=useState(1);
+  const [file,setFile]=useState<File|null>(null);
+  const [preview,setPreview]=useState<Preview|null>(null);
+  const [source,setSource]=useState('');
+  const [err,setErr]=useState('');
+  const [busy,setBusy]=useState(false);
+  const existing=banks.find(b=>b.slot===slot);
+  async function inspect() {
+    if (!file) return;
+    setBusy(true);setErr('');setPreview(null);
+    try {
+      if (file.size>maxFileBytes) throw Error('文件超过 96 KiB。');
+      const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      setPreview(await request<Preview>('/api/admin',{action:'preview',slot,source:raw}));
+      setSource(raw);
+    } catch(e){setErr(e instanceof TypeError?'请将文件保存为 UTF-8 编码。':(e as Error).message);}
+    finally{setBusy(false);}
+  }
+  async function apply() {
+    setBusy(true);setErr('');
+    try {await request('/api/admin',{action:'import',slot,source,revision:existing?.revision});done();}
+    catch(e){setErr((e as Error).message);setBusy(false);}
+  }
+  return <div className="panel stack"><div className="row spread"><h2>导入正式题库</h2><a href="/题库 Markdown 导入规范.md" download>下载 Markdown 导入规范</a></div>
+    <div className="row"><label>目标题库 <select disabled={busy} value={slot} onChange={e=>{setSlot(+e.target.value);setPreview(null);setErr('');}}>{Array.from({length:8},(_,i)=><option key={i} value={i+1}>题库 {i+1}</option>)}</select></label>
+    <input type="file" aria-label="题库 Markdown 文件" accept=".md,text/markdown" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setPreview(null);setErr('');}}/>
+    <button className="secondary" disabled={busy || !file} onClick={inspect}>预览文件</button></div>
+    {preview && <div><h3>{preview.name} · {preview.questions.length} 题</h3><details><summary>查看题干与选项</summary>{preview.questions.map(q=><p key={q.id}><strong>{q.id}　{q.stem}</strong><br/>{q.options.map((s,i)=><span key={i}>{letters[i]}. {s}<br/></span>)}</p>)}</details>
+    <p>{existing ? `确认后将替换题库 ${slot} 的全部 ${existing.count} 道题。` : `将写入题库 ${slot}。`}{!existing && banks.length===7 && '本次导入成功后，首页将开放正式问卷。'}</p>
+    <button className="primary" disabled={busy} onClick={apply}>确认导入</button></div>}<ErrorBox error={err}/></div>;
+}
+function Records({mode}:{mode:Mode}) {
+  const [page,setPage]=useState(0);
+  const [receipt,setReceipt]=useState('');
+  const {data,err,reload}=useData<{records:RecordRow[];more:boolean}>(`/api/admin?tab=records&mode=${mode}&page=${page}`);
+  if(receipt) return <RecordDetail mode={mode} receipt={receipt} back={()=>setReceipt('')}/>;
+  return <section className="panel"><h2>已提交答卷</h2><ErrorBox error={err} retry={reload}/>{data ? <>{!data.records.length && <p>暂无已提交的答卷。</p>}{data.records.map(row=><button key={row.receipt} className="record row spread" onClick={()=>setReceipt(row.receipt)}><code>{row.receipt}</code><span>{fmt(row.submitted)}</span></button>)}<div className="row controls"><button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>第 {page+1} 页<button className="secondary" disabled={!data.more} onClick={()=>setPage(page+1)}>下一页</button></div></> : !err && '正在载入…'}</section>;
+}
+function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>void}) {
+  const {data,err,reload}=useData<Detail>(`/api/admin?tab=detail&mode=${mode}&receipt=${receipt}`);
+  return <section className="panel"><button className="secondary" onClick={back}>返回答卷列表</button><h2>答卷详情</h2><code>{receipt}</code><ErrorBox error={err} retry={reload}/>{data && <><p>提交于 {fmt(data.submitted)}</p>{data.questions.map((q,i)=><div className="panel" key={q.slot}><small>第 {q.slot} 题 · {q.bank} · {q.id}</small><h3>{q.stem}</h3><p>所选答案　{letters[data.answers[i]]}. {q.options[data.answers[i]]}</p><details><summary>全部选项</summary>{q.options.map((s,i)=><div key={i}>{letters[i]}. {s}</div>)}</details></div>)}</>}</section>;
+}
+function Statistics({mode}:{mode:Mode}) {
+  const {data,err,reload}=useData<Stat[]>(`/api/admin?tab=stats&mode=${mode}`);
+  const [slot,setSlot]=useState(1);
+  return <section className="panel"><div className="row spread"><h2>选项统计</h2><select aria-label="筛选题库" value={slot} onChange={e=>setSlot(+e.target.value)}>{Array.from({length:8},(_,i)=><option key={i} value={i+1}>题库 {i+1}</option>)}</select></div><p>占比按实际抽到并提交该题的答卷数计算。</p><ErrorBox error={err} retry={reload}/>{data ? <>{!data.some(s=>s.q.slot===slot) && <p>这个题库暂无题目。</p>}{data.filter(s=>s.q.slot===slot).map(({q,votes,current},index)=>{
+    const total=votes.reduce((a,b)=>a+b,0);
+    return <article className="panel" key={index}><small>{q.bank} · {q.id} · {current?'当前版本':'历史版本'}</small><h3>{q.stem}</h3><small>作答 {total} 份</small>{votes.map((v,i)=>{
+      const pct=total ? Math.round(v*1000/total)/10 : 0;
+      return <div className="statrow" key={i}><span>{letters[i]}. {q.options[i]}</span><strong>{v} 票 · {pct}%</strong><div className="bar"><i style={{width:pct+'%'}}/></div></div>;
+    })}</article>;
+  })}</> : !err && '正在载入…'}</section>;
+}
+export default function Dashboard() {
+  const banks=useData<Slot[]>('/api/admin?tab=banks');
+  const [tab,setTab]=useState(0);
+  const [selected,setMode]=useState<Mode|null>(null);
+  const [message,setMessage]=useState('');
+  const mode=selected ?? (banks.data?.length===8?'live':'demo');
+  return <main className="admin"><div className="row spread"><h1>管理后台</h1><a href="/">打开问卷首页</a></div>
+    <nav className="tabs" aria-label="管理功能">{tabs.map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</nav>
+    <ErrorBox error={banks.err} retry={banks.reload}/>{tab===0 ? banks.data ? <><section className="panel"><h2>正式题库</h2><p>已导入 {banks.data.length} / 8 个题库 · 首页当前使用{banks.data.length===8?'正式':'示例'}问卷</p><div className="bankgrid">{Array.from({length:8},(_,i)=>{const b=banks.data?.find(b=>b.slot===i+1);return <div className="slot" key={i}><small>题库 {i+1}</small><strong>{b?.name || '待导入'}</strong><small>{b?.count || 0} 题</small></div>;})}</div></section>{message && <p role="status">{message}</p>}<Importer banks={banks.data} done={()=>{setMessage('题库已成功导入。');banks.reload();}}/></> : !banks.err && '正在载入…' : <><label>数据来源 <select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="demo">示例问卷</option><option value="live">正式问卷</option></select></label>{tab===1 ? <Records key={mode} mode={mode}/> : <Statistics key={mode} mode={mode}/>}</>}
+  </main>;
+}
