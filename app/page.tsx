@@ -9,9 +9,9 @@ const draftKey = 'xinxing.form.v1';
 const modeLabel = (mode:Mode) => mode === 'demo' ? '示例问卷' : '正式问卷';
 
 function Print() {
-  return <div className="print" aria-hidden="true"><div className="print-grid"/><div className="bloom">
+  return <div className="print" aria-hidden="true"><div className="bloom">
     {Array.from({length:8},(_,n)=><div key={n} className="petal" style={{transform:`rotate(${n*45}deg)`}}><i/></div>)}<b/>
-  </div><span className="register tl"/><span className="register br"/></div>;
+  </div></div>;
 }
 
 export default function Survey() {
