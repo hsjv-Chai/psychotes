@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
-import {letters, type Drawn, type Mode} from '../lib/survey/banks';
+import {letters, normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
 import {request} from '../lib/survey/client';
 
 type Form = {token:string;mode:Mode;questions:Drawn[]};
@@ -26,7 +26,12 @@ export default function Survey() {
   useEffect(()=>{
     try {
       const stored = JSON.parse(localStorage.getItem(draftKey) || 'null');
-      if (stored?.questions?.length === 8 && stored.answers?.length === 8 && Number.isInteger(stored.step) && stored.step>=0 && stored.step<8) setDraft(stored);
+      if (stored?.questions?.length === 8 && stored.answers?.length === 8 && Number.isInteger(stored.step) && stored.step>=0 && stored.step<8) {
+        const questions = (stored.questions as Drawn[]).map(q => publicQuestion(normalizeQuestion(q)));
+        const restored = {...stored, questions};
+        setDraft(restored);
+        localStorage.setItem(draftKey,JSON.stringify(restored));
+      }
     } catch {warn(true);}
     request<{mode:Mode}>('/api/survey').then(r=>setMode(r.mode)).catch(()=>setError('暂时无法获取问卷状态，可点击开始填写重试。'));
   },[]);

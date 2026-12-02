@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { getChatGPTUser } from '../../app/chatgpt-auth';
-import { demoBanks, type Bank, type Drawn, type Question } from './banks';
+import { demoBanks, normalizeQuestion, publicQuestion, type Bank, type Drawn, type Question } from './banks';
 
 export const database = () => {
   if (!env.DB) throw Error('数据库未连接');
@@ -29,7 +29,7 @@ export async function readBody(req: Request) {
 
 export async function currentBanks() {
   const result = await database().prepare('SELECT slot,name,questions,revision FROM banks ORDER BY slot').all<{slot: number; name: string; questions: string; revision: string}>();
-  return result.results.map(b => ({...b, questions: JSON.parse(b.questions) as Question[]}));
+  return result.results.map(b => ({...b, questions: (JSON.parse(b.questions) as Question[]).map(normalizeQuestion)}));
 }
 
 export async function newForm() {
@@ -41,5 +41,5 @@ export async function newForm() {
   const receipt = crypto.randomUUID();
   const mode = live ? 'live' : 'demo';
   await database().prepare('INSERT INTO forms(token, mode, questions, receipt) VALUES (?,?,?,?)').bind(token,mode,JSON.stringify(questions),receipt).run();
-  return {token,mode,questions};
+  return {token,mode,questions:questions.map(publicQuestion)};
 }

@@ -1,9 +1,9 @@
 import {currentBanks, database, isAdmin, json, readBody} from '../../../lib/survey/server';
-import {demoBanks, parseBank, type Drawn} from '../../../lib/survey/banks';
+import {demoBanks, normalizeQuestion, parseBank, type Drawn} from '../../../lib/survey/banks';
 
 export const dynamic = 'force-dynamic';
 const denied = () => json({error:'请使用管理员账号登录。'},403);
-const identity = (q: Drawn) => JSON.stringify([q.slot,q.id,q.stem,q.options]);
+const identity = (q: Drawn) => JSON.stringify([q.slot,q.id,q.stem,q.options,q.specialOptions ?? []]);
 
 export async function GET(req: Request) {
   if (!await isAdmin()) return denied();
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   }
   if (tab === 'detail') {
     const row = await db.prepare('SELECT questions,answers,submitted,receipt FROM forms WHERE mode=? AND receipt=? AND submitted IS NOT NULL').bind(mode,params.get('receipt') || '').first<{questions:string;answers:string; submitted:number;receipt:string}>();
-    return row ? json({...row,questions:JSON.parse(row.questions),answers:JSON.parse(row.answers)}) : json({error:'没有找到这份答卷。'},404);
+    return row ? json({...row,questions:(JSON.parse(row.questions) as Drawn[]).map(normalizeQuestion),answers:JSON.parse(row.answers)}) : json({error:'没有找到这份答卷。'},404);
   }
   if (tab === 'stats') {
     const banks = mode === 'demo' ? demoBanks : await currentBanks();
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
     const rows = await db.prepare(`SELECT q.value AS question, json_extract(f.answers,'$[' || q.key || ']') AS choice, count(*) AS n
       FROM forms f, json_each(f.questions) q WHERE f.mode=? AND f.submitted IS NOT NULL GROUP BY q.value,choice`).bind(mode).all<{question:string;choice:number;n:number}>();
     for (const row of rows.results) {
-      const q:Drawn = JSON.parse(row.question);
+      const q = normalizeQuestion(JSON.parse(row.question) as Drawn);
       const key = identity(q);
       const entry = stats.get(key) ?? {q,votes:[0,0,0,0],current:false};
       entry.votes[row.choice] += row.n;

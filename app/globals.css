@@ -548,3 +548,10 @@ summary {
     font-size: .8rem;
   }
 }
+
+.special-option {
+  margin-inline-start: .65em;
+  color: var(--deep);
+  font-size: .875rem;
+  white-space: nowrap;
+}

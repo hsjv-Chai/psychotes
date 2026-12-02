@@ -1,9 +1,36 @@
-export type Question = { id: string; stem: string; options: string[] };
+export type Question = { id: string; stem: string; options: string[]; specialOptions?: number[] };
 export type Bank = { slot: number; name: string; questions: Question[] };
 export type Drawn = Question & {slot: number; bank: string};
 export type Mode = 'demo' | 'live';
 export const letters = ['A', 'B', 'C', 'D'];
 export const maxFileBytes = 96 * 1024;
+
+// A pair of double asterisks marks the option; only its plain text is public.
+function readOption(text: string) {
+  const parts = text.split('**');
+  if (parts.length % 2 === 0 || parts.some((part, i) => i % 2 === 1 && !part.trim())) {
+    throw Error('请将非空的选项文字放在成对的 ** 之间。');
+  }
+  return {text: parts.join('').trim(), marked: parts.length > 1};
+}
+
+// Older imports stored Markdown literally in the string array.
+export function normalizeQuestion<T extends Question>(question: T): T {
+  if (question.specialOptions || !question.options.some(text => text.includes('**'))) return question;
+  const specialOptions: number[] = [];
+  const options = question.options.map((text, index) => {
+    try {
+      const option = readOption(text);
+      if (option.marked) specialOptions.push(index);
+      return option.text;
+    } catch { return text; }
+  });
+  return {...question, options, specialOptions};
+}
+
+export function publicQuestion({id, stem, options, slot, bank}: Drawn) {
+  return {id, stem, options, slot, bank};
+}
 
 export function parseBank(source: string): Omit<Bank, 'slot'> {
   if (new TextEncoder().encode(source).length > maxFileBytes) throw Error('文件超过 96 KiB。');
@@ -26,14 +53,21 @@ export function parseBank(source: string): Omit<Bank, 'slot'> {
     const stem = lines[pos]?.s;
     if (!stem || /^(?:#|[-*] )/.test(stem)) return fail('此处应为一行非空题干。');
     pos++;
-    const options = letters.map(letter => {
+    const specialOptions: number[] = [];
+    const options = letters.map((letter, index) => {
       const prefix = `- ${letter}. `;
-      const line = lines[pos]?.s ?? '';
+      const raw = lines[pos]?.s ?? '';
+      // Editors can wrap the option letter in the same bold span as its text.
+      const line = raw.replace(/^- \*\*([A-D]\. )/, '- $1**');
       if (!line.startsWith(prefix) || !line.slice(prefix.length).trim()) return fail(`需要 ${prefix}选项文字。`);
-      pos++;
-      return line.slice(prefix.length).trim();
+      try {
+        const option = readOption(line.slice(prefix.length).trim());
+        if (option.marked) specialOptions.push(index);
+        pos++;
+        return option.text;
+      } catch (error) { return fail((error as Error).message); }
     });
-    questions.push({id, stem, options});
+    questions.push({id, stem, options, specialOptions});
   }
   if (!questions.length) return fail('请添加至少一道题。');
   return {name: title[1].trim(), questions};
