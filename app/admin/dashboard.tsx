@@ -55,7 +55,7 @@ function Importer({banks,done}:{banks:Slot[];done:()=>void}) {
     <div className="row"><label>目标题库 <select disabled={busy} value={slot} onChange={e=>{setSlot(+e.target.value);setPreview(null);setErr('');}}>{Array.from({length:8},(_,i)=><option key={i} value={i+1}>题库 {i+1}</option>)}</select></label>
     <input type="file" aria-label="题库 Markdown 文件" accept=".md,text/markdown" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setPreview(null);setErr('');}}/>
     <button className="secondary" disabled={busy || !file} onClick={inspect}>预览文件</button></div>
-    {preview && <div><h3>{preview.name} · {preview.questions.length} 题</h3><details><summary>查看题干与选项</summary>{preview.questions.map(q=><p key={q.id}><strong>{q.id}　{q.stem}</strong><br/>{q.options.map((_,i)=><span key={i}><OptionText question={q} index={i}/><br/></span>)}</p>)}</details>
+    {preview && <div><h3>{preview.name} · {preview.questions.length} 题</h3><details><summary>查看题干与选项</summary>{preview.questions.map(q=><p key={q.id}><strong className="question-stem">{q.id}　{q.stem}</strong><br/>{q.options.map((_,i)=><span key={i}><OptionText question={q} index={i}/><br/></span>)}</p>)}</details>
     <p>{existing ? `确认后将替换题库 ${slot} 的全部 ${existing.count} 道题。` : `将写入题库 ${slot}。`}{!existing && banks.length===7 && '本次导入成功后，首页将开放正式问卷。'}</p>
     <button className="primary" disabled={busy} onClick={apply}>确认导入</button></div>}<ErrorBox error={err}/></div>;
 }
@@ -68,14 +68,14 @@ function Records({mode}:{mode:Mode}) {
 }
 function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>void}) {
   const {data,err,reload}=useData<Detail>(`/api/admin?tab=detail&mode=${mode}&receipt=${receipt}`);
-  return <section className="panel"><button className="secondary" onClick={back}>返回答卷列表</button><h2>答卷详情</h2><code>{receipt}</code><ErrorBox error={err} retry={reload}/>{data && <><p>提交于 {fmt(data.submitted)}</p>{data.questions.map((q,i)=><div className="panel" key={q.slot}><small>第 {q.slot} 题 · {q.bank} · {q.id}</small><h3>{q.stem}</h3><p>所选答案　<OptionText question={q} index={data.answers[i]}/></p><details><summary>全部选项</summary>{q.options.map((_,i)=><div key={i}><OptionText question={q} index={i}/></div>)}</details></div>)}</>}</section>;
+  return <section className="panel"><button className="secondary" onClick={back}>返回答卷列表</button><h2>答卷详情</h2><code>{receipt}</code><ErrorBox error={err} retry={reload}/>{data && <><p>提交于 {fmt(data.submitted)}</p>{data.questions.map((q,i)=><div className="panel" key={q.slot}><small>第 {q.slot} 题 · {q.bank} · {q.id}</small><h3 className="question-stem">{q.stem}</h3><p>所选答案　<OptionText question={q} index={data.answers[i]}/></p><details><summary>全部选项</summary>{q.options.map((_,i)=><div key={i}><OptionText question={q} index={i}/></div>)}</details></div>)}</>}</section>;
 }
 function Statistics({mode}:{mode:Mode}) {
   const {data,err,reload}=useData<Stat[]>(`/api/admin?tab=stats&mode=${mode}`);
   const [slot,setSlot]=useState(1);
   return <section className="panel"><div className="row spread"><h2>选项统计</h2><select aria-label="筛选题库" value={slot} onChange={e=>setSlot(+e.target.value)}>{Array.from({length:8},(_,i)=><option key={i} value={i+1}>题库 {i+1}</option>)}</select></div><p>占比按实际抽到并提交该题的答卷数计算。</p><ErrorBox error={err} retry={reload}/>{data ? <>{!data.some(s=>s.q.slot===slot) && <p>这个题库暂无题目。</p>}{data.filter(s=>s.q.slot===slot).map(({q,votes,current},index)=>{
     const total=votes.reduce((a,b)=>a+b,0);
-    return <article className="panel" key={index}><small>{q.bank} · {q.id} · {current?'当前版本':'历史版本'}</small><h3>{q.stem}</h3><small>作答 {total} 份</small>{votes.map((v,i)=>{
+    return <article className="panel" key={index}><small>{q.bank} · {q.id} · {current?'当前版本':'历史版本'}</small><h3 className="question-stem">{q.stem}</h3><small>作答 {total} 份</small>{votes.map((v,i)=>{
       const pct=total ? Math.round(v*1000/total)/10 : 0;
       return <div className="statrow" key={i}><span><OptionText question={q} index={i}/></span><strong>{v} 票 · {pct}%</strong><div className="bar"><i style={{width:pct+'%'}}/></div></div>;
     })}</article>;

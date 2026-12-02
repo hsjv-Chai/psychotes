@@ -309,6 +309,10 @@ header {
   outline: 0;
 }
 
+.question-stem {
+  white-space: pre-line;
+}
+
 fieldset {
   margin: 0;
   padding: 0;

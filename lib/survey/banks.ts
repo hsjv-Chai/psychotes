@@ -50,9 +50,13 @@ export function parseBank(source: string): Omit<Bank, 'slot'> {
     if (ids.has(id)) return fail('题号重复。');
     ids.add(id);
     pos++;
-    const stem = lines[pos]?.s;
-    if (!stem || /^(?:#|[-*] )/.test(stem)) return fail('此处应为一行非空题干。');
-    pos++;
+    const stemLines: string[] = [];
+    while (pos < lines.length && !/^(?:#|[-*] )/.test(lines[pos].s)) {
+      stemLines.push(lines[pos].s);
+      pos++;
+    }
+    if (!stemLines.length) return fail('此处应为非空题干。');
+    const stem = stemLines.join('\n');
     const specialOptions: number[] = [];
     const options = letters.map((letter, index) => {
       const prefix = `- ${letter}. `;

@@ -66,7 +66,7 @@ export default function Survey() {
     {draft && q ? <section className="question-sheet">
       <div className="row spread"><span className="badge">{modeLabel(draft.mode)}</span><span className="metadata">第 {draft.step+1} 题 / 共 8 题</span></div>
       <div className="segments" aria-hidden="true">{draft.answers.map((a,i)=><i key={i} className={i===draft.step?'now':a!==null?'filled':''}/>)}</div>
-      <div className="kicker">{q.bank} · 单选</div><h1 className="prompt" id="prompt" tabIndex={-1} ref={heading}>{q.stem}</h1>
+      <div className="kicker">{q.bank} · 单选</div><h1 className="prompt question-stem" id="prompt" tabIndex={-1} ref={heading}>{q.stem}</h1>
       <fieldset aria-labelledby="prompt" disabled={busy}>{q.options.map((opt,i)=><label className={'option '+(draft.answers[draft.step]===i?'selected':'')} key={i}>
         <input type="radio" name="answer" checked={draft.answers[draft.step]===i} onChange={()=>{const answers=[...draft.answers];answers[draft.step]=i;save({...draft,answers});}}/><b>{letters[i]}</b><span>{opt}</span>
       </label>)}</fieldset>
