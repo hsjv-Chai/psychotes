@@ -1,7 +1,8 @@
 'use client';
 import {useEffect, useRef, useState} from 'react';
-import {letters, normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
+import {normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
 import {request} from '../lib/survey/client';
+import QuestionOptions from './question-options';
 
 type Form = {token:string;mode:Mode;questions:Drawn[]};
 type Draft = Form & {answers:(number|null)[];step:number};
@@ -67,9 +68,8 @@ export default function Survey() {
       <div className="row spread"><span className="badge">{modeLabel(draft.mode)}</span><span className="metadata">第 {draft.step+1} 题 / 共 8 题</span></div>
       <div className="segments" aria-hidden="true">{draft.answers.map((a,i)=><i key={i} className={i===draft.step?'now':a!==null?'filled':''}/>)}</div>
       <div className="kicker">{q.bank} · 单选</div><h1 className="prompt question-stem" id="prompt" tabIndex={-1} ref={heading}>{q.stem}</h1>
-      <fieldset aria-labelledby="prompt" disabled={busy}>{q.options.map((opt,i)=><label className={'option '+(draft.answers[draft.step]===i?'selected':'')} key={i}>
-        <input type="radio" name="answer" checked={draft.answers[draft.step]===i} onChange={()=>{const answers=[...draft.answers];answers[draft.step]=i;save({...draft,answers});}}/><b>{letters[i]}</b><span>{opt}</span>
-      </label>)}</fieldset>
+      <QuestionOptions options={q.options} selected={draft.answers[draft.step]} labelledBy="prompt" disabled={busy}
+        onSelect={index=>{const answers=[...draft.answers];answers[draft.step]=index;save({...draft,answers});}}/>
       {notice}{storageWarning && <p role="status">当前浏览器无法保存进度，请在本页完成填写。</p>}
       <div className="row spread controls"><button className="secondary" disabled={!draft.step || busy} onClick={()=>save({...draft,step:draft.step-1})}>上一题</button><button className="primary" disabled={draft.answers[draft.step]===null || busy} onClick={()=>draft.step===7 ? submit() : save({...draft,step:draft.step+1})}>{draft.step===7 ? busy?'正在提交…':'提交答卷':'下一题'}</button></div>
     </section> : receipt ? <section className="question-sheet success"><span className="badge">{modeLabel(mode || 'demo')}</span><h1>答卷已提交</h1><p>八个回答已保存。感谢你的参与。</p><div className="receipt"><small>匿名答卷编号</small><code>{receipt}</code></div><button className="secondary" onClick={()=>location.assign('/')}>返回首页</button></section> : <>
