@@ -75,7 +75,7 @@ export default function Survey() {
     </section> : receipt ? <section className="question-sheet success"><span className="badge">{modeLabel(mode || 'demo')}</span><h1>答卷已提交</h1><p>八个回答已保存。感谢你的参与。</p><div className="receipt"><small>匿名答卷编号</small><code>{receipt}</code></div><button className="secondary" onClick={()=>location.assign('/')}>返回首页</button></section> : <>
       <section className="intro"><div className="intro-copy">
         <span className="badge">{mode ? modeLabel(mode) : '匿名问卷'}</span>
-        <h1>心行问卷</h1><p>从八个题库中各抽一题。跟随自己的实际情况，选出最贴近你的回答。</p>
+        <h1>心行问卷</h1><p>根据实际情况，选出最贴近你的回答。</p>
         <div className="facts"><span><b>8</b> 道单选题</span><span>匿名填写</span></div>
         <button className="primary" disabled={busy} onClick={start}>{busy?'正在抽题…':'开始填写'}</button>{notice}
       </div><Print/></section>
