@@ -1,5 +1,3 @@
-import {letters} from '../lib/survey/banks';
-
 type Props = {
   options: string[];
   selected: number | null;
@@ -12,8 +10,8 @@ export default function QuestionOptions({options, selected, labelledBy, onSelect
   return <fieldset aria-labelledby={labelledBy} disabled={disabled}>
     {options.map((option, index) => (
       <label className={selected === index ? 'option selected' : 'option'} key={index}>
-        <input type="radio" name="answer" checked={selected === index} onChange={() => onSelect(index)}/>
-        <b>{letters[index]}</b><span>{option}</span>
+        <input type="radio" name={labelledBy} checked={selected === index} onChange={() => onSelect(index)}/>
+        <b>{String.fromCharCode(65 + index)}</b><span>{option}</span>
       </label>
     ))}
   </fieldset>;

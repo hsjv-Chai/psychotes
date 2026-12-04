@@ -2,12 +2,17 @@
 import {useEffect,useState} from 'react';
 import {request} from '../../lib/survey/client';
 import {letters, maxFileBytes, type Question,type Drawn,type Mode} from '../../lib/survey/banks';
+import {focusOptions, reasonOptions, type ReviewAnswer} from '../../lib/survey/follow-up';
 type Slot = {slot:number;name:string;count:number;revision:string};
 type Preview = {name:string;questions:Question[]};
-type RecordRow = {receipt:string;submitted:number};
-type Detail = RecordRow & {questions:Drawn[];answers:number[]};
+type RecordRow = {receipt: string; submitted: number; reviewStatus: 'legacy' | 'pending' | 'complete'};
+type Detail = Omit<RecordRow, 'reviewStatus'> & {
+  questions: Drawn[]; answers: number[]; aiUse: number | null;
+  reviewIndices: number[]; reviewAnswers: ReviewAnswer[]; reviewSubmitted: number | null;
+};
 type Stat = {q:Drawn;votes:number[];current:boolean};
 const tabs = ['题库管理','答卷记录','选项统计'];
+const reviewStatusLabel = {legacy: '旧版答卷', pending: '回看待完成', complete: '回看已提交'};
 const fmt = (t:number)=> new Date(t).toLocaleString('zh-CN',{hour12:false});
 function useData<T>(url:string) {
   const [data,setData]=useState<T|null>(null);
@@ -64,11 +69,35 @@ function Records({mode}:{mode:Mode}) {
   const [receipt,setReceipt]=useState('');
   const {data,err,reload}=useData<{records:RecordRow[];more:boolean}>(`/api/admin?tab=records&mode=${mode}&page=${page}`);
   if(receipt) return <RecordDetail mode={mode} receipt={receipt} back={()=>setReceipt('')}/>;
-  return <section className="panel"><h2>已提交答卷</h2><ErrorBox error={err} retry={reload}/>{data ? <>{!data.records.length && <p>暂无已提交的答卷。</p>}{data.records.map(row=><button key={row.receipt} className="record row spread" onClick={()=>setReceipt(row.receipt)}><code>{row.receipt}</code><span>{fmt(row.submitted)}</span></button>)}<div className="row controls"><button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>第 {page+1} 页<button className="secondary" disabled={!data.more} onClick={()=>setPage(page+1)}>下一页</button></div></> : !err && '正在载入…'}</section>;
+  return <section className="panel"><h2>已提交答卷</h2><ErrorBox error={err} retry={reload}/>{data ? <>{!data.records.length && <p>暂无已提交的答卷。</p>}{data.records.map(row=><button key={row.receipt} className="record row spread" onClick={()=>setReceipt(row.receipt)}><code>{row.receipt}</code><span className="row"><small>{reviewStatusLabel[row.reviewStatus]}</small><span>{fmt(row.submitted)}</span></span></button>)}<div className="row controls"><button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>第 {page+1} 页<button className="secondary" disabled={!data.more} onClick={()=>setPage(page+1)}>下一页</button></div></> : !err && '正在载入…'}</section>;
 }
 function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>void}) {
   const {data,err,reload}=useData<Detail>(`/api/admin?tab=detail&mode=${mode}&receipt=${receipt}`);
-  return <section className="panel"><button className="secondary" onClick={back}>返回答卷列表</button><h2>答卷详情</h2><code>{receipt}</code><ErrorBox error={err} retry={reload}/>{data && <><p>提交于 {fmt(data.submitted)}</p>{data.questions.map((q,i)=><div className="panel" key={q.slot}><small>第 {q.slot} 题 · {q.bank} · {q.id}</small><h3 className="question-stem">{q.stem}</h3><p>所选答案　<OptionText question={q} index={data.answers[i]}/></p><details><summary>全部选项</summary>{q.options.map((_,i)=><div key={i}><OptionText question={q} index={i}/></div>)}</details></div>)}</>}</section>;
+  return <section className="panel">
+    <button className="secondary" onClick={back}>返回答卷列表</button>
+    <h2>答卷详情</h2><code>{receipt}</code><ErrorBox error={err} retry={reload}/>
+    {data && <>
+      <p>原题提交于 {fmt(data.submitted)}</p>
+      {data.aiUse === null ? <p>旧版答卷，无评分和回看记录。</p> : <>
+        <p>AI 使用强度　<strong>{data.aiUse} / 10</strong></p>
+        <p>{data.reviewSubmitted === null ? '回看待完成' : `回看提交于 ${fmt(data.reviewSubmitted)}`}</p>
+      </>}
+      {data.questions.map((q, index) => {
+        const review = data.reviewAnswers.find(answer => answer.index === index);
+        const reviewed = data.reviewIndices.includes(index);
+        return <div className="panel" key={q.slot}>
+          <small>第 {q.slot} 题 · {q.bank} · {q.id}{reviewed && ' · 抽中回看'}</small>
+          <h3 className="question-stem">{q.stem}</h3>
+          <p>原题首次选择　<OptionText question={q} index={data.answers[index]}/></p>
+          <details><summary>全部选项</summary>{q.options.map((_, i) => <div key={i}><OptionText question={q} index={i}/></div>)}</details>
+          {review && <>
+            <p><strong>最看重的地方</strong>　{focusOptions[review.focus]}</p>
+            <p><strong>影响选择的原因</strong>　{reasonOptions[review.reason]}{review.other && `（${review.other}）`}</p>
+          </>}
+        </div>;
+      })}
+    </>}
+  </section>;
 }
 function Statistics({mode}:{mode:Mode}) {
   const {data,err,reload}=useData<Stat[]>(`/api/admin?tab=stats&mode=${mode}`);

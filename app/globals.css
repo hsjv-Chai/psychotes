@@ -348,6 +348,100 @@ fieldset {
   margin-top: 24px;
 }
 
+.follow-up-title {
+  margin: 18px 0 8px;
+  font-size: 1.6rem;
+  line-height: 1.35;
+}
+
+.rating-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.rating-scale label {
+  position: relative;
+  cursor: pointer;
+}
+
+.rating-scale input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+
+.rating-scale span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.rating-scale input:checked + span {
+  color: white;
+  border-color: var(--deep);
+  background: var(--deep);
+}
+
+.rating-scale input:focus-visible + span,
+.review-other textarea:focus-visible {
+  outline: 3px solid #588a39;
+  outline-offset: 2px;
+}
+
+.review-original {
+  margin: 24px 0;
+  padding: 16px 20px;
+  background: #f2f6ef;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.review-original h2,
+.review-heading {
+  font-size: 1.05rem;
+}
+
+.review-original h2,
+.review-original ol {
+  margin: 0;
+}
+
+.review-original ol {
+  padding-inline-start: 1.4em;
+  margin-top: 10px;
+}
+
+.review-original li {
+  white-space: pre-line;
+}
+
+.review-heading {
+  margin: 22px 0 2px;
+}
+
+.review-other {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.review-other textarea {
+  width: 100%;
+  padding: 8px 10px;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
 .receipt {
   margin: 22px 0;
   padding: 0;

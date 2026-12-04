@@ -1,17 +1,8 @@
-import { env } from 'cloudflare:workers';
-import { getChatGPTUser } from '../../app/chatgpt-auth';
+import { database, requestOrigin } from '@/lib/survey/runtime';
 import { demoBanks, normalizeQuestion, publicQuestion, type Bank, type Drawn, type Question } from './banks';
+import { originalCount } from './follow-up';
 
-export const database = () => {
-  if (!env.DB) throw Error('数据库未连接');
-  return env.DB;
-};
-
-export async function isAdmin() {
-  const user = await getChatGPTUser();
-  const expected = env.ADMIN_EMAIL || process.env.ADMIN_EMAIL;
-  return !!expected && !!user && user.email.toLowerCase() === expected.trim().toLowerCase();
-}
+export { database, isAdmin } from '@/lib/survey/runtime';
 
 export function json(data: unknown, status = 200) {
   return Response.json(data, {status, headers: {'Cache-Control': 'private, no-store'}});
@@ -20,8 +11,8 @@ export function json(data: unknown, status = 200) {
 export async function readBody(req: Request) {
   if (!req.headers.get('content-type')?.startsWith('application/json')) return null;
   const origin = req.headers.get('origin');
-  if (origin && origin !== new URL(req.url).origin) return null;
   try {
+    if (origin && origin !== requestOrigin(req)) return null;
     const data = await req.json();
     return data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, unknown> : null;
   } catch { return null; }
@@ -34,7 +25,7 @@ export async function currentBanks() {
 
 export async function newForm() {
   const current = await currentBanks();
-  const live = current.length === 8;
+  const live = current.length === originalCount;
   const banks: Bank[] = live ? current : demoBanks;
   const questions: Drawn[] = banks.map(b => ({...b.questions[Math.floor(Math.random() * b.questions.length)], bank:b.name, slot:b.slot}));
   const token = crypto.randomUUID();

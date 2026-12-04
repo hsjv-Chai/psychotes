@@ -17,12 +17,25 @@ export async function GET(req: Request) {
   }
   if (tab === 'records') {
     const page = Math.max(0, parseInt(params.get('page') || '0',10) || 0);
-    const rows = await db.prepare('SELECT receipt,submitted FROM forms WHERE mode=? AND submitted IS NOT NULL ORDER BY submitted DESC, receipt LIMIT 31 OFFSET ?').bind(mode,page*30).all();
+    const rows = await db.prepare(`SELECT receipt, submitted,
+      CASE WHEN review_indices IS NULL THEN 'legacy' WHEN review_submitted IS NULL THEN 'pending' ELSE 'complete' END AS reviewStatus
+      FROM forms WHERE mode=? AND submitted IS NOT NULL ORDER BY submitted DESC, receipt LIMIT 31 OFFSET ?`).bind(mode,page*30).all();
     return json({records:rows.results.slice(0,30),more:rows.results.length>30});
   }
   if (tab === 'detail') {
-    const row = await db.prepare('SELECT questions,answers,submitted,receipt FROM forms WHERE mode=? AND receipt=? AND submitted IS NOT NULL').bind(mode,params.get('receipt') || '').first<{questions:string;answers:string; submitted:number;receipt:string}>();
-    return row ? json({...row,questions:(JSON.parse(row.questions) as Drawn[]).map(normalizeQuestion),answers:JSON.parse(row.answers)}) : json({error:'没有找到这份答卷。'},404);
+    const row = await db.prepare(`SELECT questions, answers, submitted, receipt,
+      ai_use AS aiUse, review_indices AS reviewIndices, review_answers AS reviewAnswers, review_submitted AS reviewSubmitted
+      FROM forms WHERE mode=? AND receipt=? AND submitted IS NOT NULL`).bind(mode,params.get('receipt') || '').first<{
+      questions: string; answers: string; submitted: number; receipt: string; aiUse: number | null;
+      reviewIndices: string | null; reviewAnswers: string | null; reviewSubmitted: number | null;
+    }>();
+    if (!row) return json({error:'没有找到这份答卷。'},404);
+    return json({...row,
+      questions: (JSON.parse(row.questions) as Drawn[]).map(normalizeQuestion),
+      answers: JSON.parse(row.answers),
+      reviewIndices: row.reviewIndices ? JSON.parse(row.reviewIndices) : [],
+      reviewAnswers: row.reviewAnswers ? JSON.parse(row.reviewAnswers) : [],
+    });
   }
   if (tab === 'stats') {
     const banks = mode === 'demo' ? demoBanks : await currentBanks();

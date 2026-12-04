@@ -14,4 +14,8 @@ export const forms = sqliteTable('forms', {
   answers: text('answers'),
   receipt: text('receipt').notNull().unique(),
   submitted: integer('submitted'),
+  aiUse: integer('ai_use'),
+  reviewIndices: text('review_indices'),
+  reviewAnswers: text('review_answers'),
+  reviewSubmitted: integer('review_submitted'),
 }, t => [index('forms_mode_submitted').on(t.mode, t.submitted)]);

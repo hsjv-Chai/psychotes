@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#17463e"/><g fill="#a7e58b"><ellipse cx="11" cy="10" rx="4" ry="6" transform="rotate(-35 11 10)"/><ellipse cx="21" cy="10" rx="4" ry="6" transform="rotate(35 21 10)"/><ellipse cx="11" cy="22" rx="4" ry="6" transform="rotate(35 11 22)"/><ellipse cx="21" cy="22" rx="4" ry="6" transform="rotate(-35 21 22)"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="8" fill="#174739"/>
+  <g fill="#c8ed9c">
+    <path id="leaf" d="M5.83 4H9.5a5.5 5.5 0 1 1-5.5 5.5V5.83A1.83 1.83 0 0 1 5.83 4Z"/>
+    <use href="#leaf" transform="rotate(90 16 16)"/>
+    <use href="#leaf" transform="rotate(180 16 16)"/>
+    <use href="#leaf" transform="rotate(270 16 16)"/>
+  </g>
+</svg>

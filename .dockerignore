@@ -1,0 +1,12 @@
+.git
+node_modules
+.next
+.vinext
+.wrangler
+.sites-runtime
+dist
+outputs
+work
+.env*
+.dev.vars*
+*.tsbuildinfo
