@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="avatar-svg" viewBox="0 0 220 240" role="img" aria-hidden="true">
+      <ellipse cx="110" cy="231" rx="62" ry="8" fill="rgba(63,52,44,.16)"/>
+      <path d="M98 118h24v22a12 12 0 0 1-24 0z" fill="#e4b183"/>
+      <path d="M56 230C48 190 58 157 88 143h44c30 13 40 47 32 87Z" fill="#8b7a66"/>
+      <path d="M96 143l14 16 14-16 8 5-22 27-22-27Z" fill="#efe6d6"/>
+      <path d="M110 160v70" stroke="#6f6252" stroke-width="3" opacity=".65"/>
+      <path d="M64 166c-9 20-9 34-7 44" stroke="#8b7a66" stroke-width="21" fill="none" stroke-linecap="round"/>
+      <circle cx="57" cy="214" r="9.5" fill="#f4c9a1"/>
+      <path d="M158 162c10 14 4 26-8 28" stroke="#8b7a66" stroke-width="21" fill="none" stroke-linecap="round"/>
+      <circle cx="146" cy="192" r="9.5" fill="#f4c9a1"/>
+      <circle cx="110" cy="180" r="2.2" fill="#6f6252"/>
+      <circle cx="110" cy="196" r="2.2" fill="#6f6252"/>
+      <circle cx="110" cy="88" r="45" fill="#f4c9a1"/>
+      <circle cx="66" cy="92" r="8.5" fill="#f4c9a1"/>
+      <circle cx="154" cy="92" r="8.5" fill="#f4c9a1"/>
+    <g class="eyes">
+      <g class="eye"><ellipse cx="93" cy="89" rx="4.6" ry="6.4" fill="#3f342c"/><circle cx="91.4" cy="86.6" r="1.6" fill="#fff8ef"/></g>
+      <g class="eye"><ellipse cx="127" cy="89" rx="4.6" ry="6.4" fill="#3f342c"/><circle cx="125.4" cy="86.6" r="1.6" fill="#fff8ef"/></g>
+    </g>
+      <path d="M84 75q9-4 17 0M119 70q8-5 17 3" stroke="#3f342c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/>
+      <g fill="none" stroke="#6b5340" stroke-width="2.4"><circle cx="93" cy="89" r="14"/><circle cx="127" cy="89" r="14"/><path d="M107 89h6M79 89l-9-3M141 89l9-3"/></g>
+      <ellipse cx="82" cy="104" rx="7" ry="4.4" fill="#f0a78d" opacity=".5"/>
+      <ellipse cx="138" cy="104" rx="7" ry="4.4" fill="#f0a78d" opacity=".5"/>
+      <path d="M102 109h16" stroke="#8a4b3a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M65 80C64 48 84 27 110 27s46 21 45 53c-9-18-23-27-45-27S74 62 65 80Z" fill="#9a948c"/>
+      <path d="M92 46q18-9 36 0" stroke="#b9b3aa" stroke-width="2" fill="none" opacity=".7"/></svg>

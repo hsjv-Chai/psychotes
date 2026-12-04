@@ -1,7 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import {useEffect, useState, type Ref} from 'react';
 import type {Question} from '../lib/survey/banks';
+import {demoPortrait} from './demo-portraits';
 import QuestionOptions from './question-options';
 
 type Props = {
@@ -37,8 +39,9 @@ const voices = [
   [/房东|迟到者|插队|后排大哥/, 'debtor'],
 ] as const;
 
-function avatar(speaker: string) {
-  const role = speaker.split(/[（(]/)[0].trim();
+const speakerRole = (speaker: string) => speaker.split(/[（(]/)[0].trim();
+
+function avatar(role: string) {
   return voices.find(([pattern]) => pattern.test(role))?.[1]
     ?? ((role.codePointAt(0) ?? 0) % 2 ? 'classmate' : 'friendPhone');
 }
@@ -59,6 +62,9 @@ export default function QuestionDialogue({question, selected, title, id, heading
   const lines = question.stem.split(/\r?\n/).map(line => parseLine(line.trim()));
   const isConversation = lines.some(line => line.kind === 'choice'
     || (line.kind === 'speech' && /^[“「『"']/.test(line.words)));
+  const portrait = lines[0]?.kind === 'scene' ? demoPortrait(lines[0].text) : undefined;
+  const lead = lines.findIndex(line => line.kind === 'speech' &&
+    (portrait ? speakerRole(line.speaker) === portrait[1] : !/^你(?:说|[（(]|$)/.test(line.speaker)));
   let elapsed = 0;
   const speechLines = lines.map(line => line.kind === 'speech' ? characters(line.words) : []);
   const interval = Math.min(26, 3650 / Math.max(1, speechLines.reduce((total, chars) => total + chars.length, 0)));
@@ -115,8 +121,12 @@ export default function QuestionDialogue({question, selected, title, id, heading
           : selected === null ? '在下方选择你的回复' : question.options[selected];
         const typing = playing && line.kind === 'speech';
         const reply = line.kind === 'choice' && !empty && !review;
+        const role = speakerRole(speaker);
+        const asset = mine ? 'you' : portrait && role === portrait[1] ? portrait[0] : avatar(role);
         return <div key={i} className={mine ? 'speech-row mine' : 'speech-row'}>
-          <span className="speech-avatar" aria-hidden="true" style={{backgroundImage: `url(/avatars/${mine ? 'you' : avatar(speaker)}.svg)`}}/>
+          <Image className={i === lead ? 'speech-avatar portrait-lead' : 'speech-avatar'}
+            src={`/avatars/${asset}.svg`} alt="" unoptimized loading="eager"
+            width={mine ? 64 : 220} height={mine ? 64 : 240}/>
           <div className={mine ? 'speech mine' : 'speech'}>
             <strong>{speaker}</strong>
             <p className={empty ? 'unfilled' : undefined}>{typing

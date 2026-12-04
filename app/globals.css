@@ -744,11 +744,16 @@ summary {
 
 .speech-avatar {
   flex: 0 0 auto;
-  width: clamp(40px, 8vw, 54px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1px solid var(--line);
-  background: #f0f4eb center top / cover no-repeat;
+  width: clamp(48px, 11vw, 68px);
+  height: auto;
+}
+
+.speech-avatar.portrait-lead {
+  width: clamp(98px, 23vw, 148px);
+}
+
+.speech-row.mine .speech-avatar {
+  width: 40px;
 }
 
 .dialogue-readable {
