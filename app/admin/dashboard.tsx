@@ -4,7 +4,7 @@ import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {request} from '../../lib/survey/client';
 import {letters, maxFileBytes, type Question,type Drawn,type Mode} from '../../lib/survey/banks';
-import {focusOptions, reasonOptions, type OverallAnswer, type ReviewAnswer} from '../../lib/survey/follow-up';
+import {focusOptions, originalCount, reasonOptions, type OverallAnswer, type ReviewAnswer} from '../../lib/survey/follow-up';
 type Slot = {slot:number;name:string;count:number;revision:string};
 type Preview = {name:string;questions:Question[]};
 type RecordRow = {receipt: string; submitted: number; reviewScope: 'overall' | 'individual' | null; reviewStatus: 'legacy' | 'pending' | 'complete'};
@@ -16,6 +16,7 @@ type Stat = {q:Drawn;votes:number[];current:boolean};
 const tabs = ['题库管理','答卷记录','选项统计'];
 const reviewStatusLabel = {legacy: '旧版答卷', pending: '回看待完成', complete: '回看已提交'};
 const scopeLabel = {overall: '整卷追问', individual: '逐题追问'};
+const accuracyPercent = new Intl.NumberFormat('zh-CN', {style: 'percent', maximumFractionDigits: 1});
 const fmt = (t:number)=> new Date(t).toLocaleString('zh-CN',{hour12:false});
 function useData<T>(url:string) {
   const [revision,refresh]=useState(0);
@@ -110,16 +111,76 @@ function AnswerDetail({answer}: {answer: OverallAnswer}) {
     <p><strong>影响选择的原因</strong>　{reasonOptions[answer.reason]}{answer.other && `（${answer.other}）`}</p>
   </>;
 }
+function BankAccuracy({stats}: {stats: Stat[]}) {
+  const banks = Array.from({length: originalCount}, (_, index) => ({
+    slot: index + 1, name: '', correct: 0, total: 0,
+  }));
+  for (const {q, votes, current} of stats) {
+    const bank = banks[q.slot - 1];
+    if (!bank) continue;
+    if (current) bank.name = q.bank;
+
+    const marked = q.specialOptions;
+    if (!marked?.length) continue;
+    votes.forEach((count, index) => {
+      bank.total += count;
+      if (marked.includes(index)) bank.correct += count;
+    });
+  }
+
+  return <section className="panel bank-accuracy" aria-labelledby="bank-accuracy-title">
+    <h2 id="bank-accuracy-title">各题库总正确率</h2>
+    <p>按已提交原题的作答统计，包含题库的历史版本。未标记正确选项的题目不计入。</p>
+    <ul className="accuracy-comparison">
+      {banks.map(({slot, name, total, correct}) => {
+        const rate = total ? correct / total : null;
+        return <li key={slot} className="accuracy-row">
+          <span className="accuracy-bank">题库 {slot}{name && <small>{name}</small>}</span>
+          <span className="accuracy-track" aria-hidden="true">
+            {rate !== null && <span style={{width: `${rate * 100}%`}}/>}
+          </span>
+          {rate === null ? <small className="accuracy-value">暂无可计分作答</small>
+            : <span className="accuracy-value"><strong>{accuracyPercent.format(rate)}</strong>
+              <small>答对 {correct} / {total} 题次</small>
+            </span>}
+        </li>;
+      })}
+    </ul>
+  </section>;
+}
+
 function Statistics({mode}:{mode:Mode}) {
   const {data,err,reload}=useData<Stat[]>(`/api/admin?tab=stats&mode=${mode}`);
   const [slot,setSlot]=useState(1);
-  return <section className="panel"><div className="row spread"><h2>选项统计</h2><select aria-label="筛选题库" value={slot} onChange={e=>setSlot(+e.target.value)}>{Array.from({length:8},(_,i)=><option key={i} value={i+1}>题库 {i+1}</option>)}</select></div><p>占比按实际抽到并提交该题的答卷数计算。</p><ErrorBox error={err} retry={reload}/>{data ? <>{!data.some(s=>s.q.slot===slot) && <p>这个题库暂无题目。</p>}{data.filter(s=>s.q.slot===slot).map(({q,votes,current},index)=>{
-    const total=votes.reduce((a,b)=>a+b,0);
-    return <article className="panel" key={index}><small>{q.bank} · {q.id} · {current?'当前版本':'历史版本'}</small><h3 className="question-stem">{q.stem}</h3><small>作答 {total} 份</small>{votes.map((v,i)=>{
-      const pct=total ? Math.round(v*1000/total)/10 : 0;
-      return <div className="statrow" key={i}><span><OptionText question={q} index={i}/></span><strong>{v} 票 · {pct}%</strong><div className="bar"><i style={{width:pct+'%'}}/></div></div>;
-    })}</article>;
-  })}</> : !err && '正在载入…'}</section>;
+  return <>
+    <ErrorBox error={err} retry={reload}/>
+    {data ? <>
+      <BankAccuracy stats={data}/>
+      <section className="panel">
+        <div className="row spread"><h2>逐题选项分布</h2>
+          <select aria-label="筛选题库" value={slot} onChange={e => setSlot(+e.target.value)}>
+            {Array.from({length: originalCount}, (_, i) => <option key={i} value={i + 1}>题库 {i + 1}</option>)}
+          </select>
+        </div>
+        <p>占比按实际抽到并提交该题的答卷数计算。</p>
+        {!data.some(s => s.q.slot === slot) && <p>这个题库暂无题目。</p>}
+        {data.filter(s => s.q.slot === slot).map(({q, votes, current}, index) => {
+          const total = votes.reduce((sum, count) => sum + count, 0);
+          return <article className="panel" key={index}>
+            <small>{q.bank} · {q.id} · {current ? '当前版本' : '历史版本'}</small>
+            <h3 className="question-stem">{q.stem}</h3><small>作答 {total} 份</small>
+            {votes.map((count, i) => {
+              const pct = total ? Math.round(count * 1000 / total) / 10 : 0;
+              return <div className="statrow" key={i}>
+                <span><OptionText question={q} index={i}/></span><strong>{count} 票 · {pct}%</strong>
+                <div className="bar"><i style={{width: pct + '%'}}/></div>
+              </div>;
+            })}
+          </article>;
+        })}
+      </section>
+    </> : !err && <p>正在载入…</p>}
+  </>;
 }
 export default function Dashboard() {
   const banks=useData<Slot[]>('/api/admin?tab=banks');

@@ -820,3 +820,62 @@ summary {
   justify-content: flex-end;
   margin-top: 24px;
 }
+
+.accuracy-comparison {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accuracy-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr) 9rem;
+  align-items: center;
+  gap: 5px 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.accuracy-bank {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.accuracy-bank small,.accuracy-value small {
+  display: block;
+  font-weight: 400;
+}
+
+.accuracy-track {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e6ede1;
+}
+
+.accuracy-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #447358;
+}
+
+.accuracy-value {
+  justify-self: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 580px) {
+  .accuracy-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .accuracy-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-bottom: 4px;
+  }
+}
