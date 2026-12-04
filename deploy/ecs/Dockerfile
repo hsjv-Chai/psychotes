@@ -4,7 +4,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY . .
-RUN SURVEY_ECS_BUILD=1 ./node_modules/.bin/next build
+ARG NEXT_PUBLIC_SURVEY_BASE_PATH=""
+RUN SURVEY_ECS_BUILD=1 NEXT_PUBLIC_SURVEY_BASE_PATH="$NEXT_PUBLIC_SURVEY_BASE_PATH" ./node_modules/.bin/next build
 
 FROM node:24-alpine
 WORKDIR /app

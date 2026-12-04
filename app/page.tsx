@@ -1,4 +1,5 @@
 'use client';
+import {surveyPath} from '../lib/survey/paths';
 import {useEffect, useRef, useState} from 'react';
 import {normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
 import {request} from '../lib/survey/client';
@@ -182,5 +183,5 @@ export default function Survey() {
         <article><div className="guide-icon">◷</div><h3>随时接着填</h3><p>进度保存在当前浏览器，重新打开即可继续。</p></article>
         <article><div className="guide-icon">◇</div><h3>匿名提交</h3><p>无需姓名或账号，提交后会获得专属答卷编号。</p></article>
       </div></section></>}
-  </main><footer><span>问卷</span><a href="/admin">管理后台</a></footer></>;
+  </main><footer><span>问卷</span><a href={surveyPath('/admin')}>管理后台</a></footer></>;
 }

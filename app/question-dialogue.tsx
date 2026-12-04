@@ -1,5 +1,6 @@
 'use client';
 
+import {surveyPath} from '../lib/survey/paths';
 import Image from 'next/image';
 import {useEffect, useState, type Ref} from 'react';
 import type {Question} from '../lib/survey/banks';
@@ -125,7 +126,7 @@ export default function QuestionDialogue({question, selected, title, id, heading
         const asset = mine ? 'you' : portrait && role === portrait[1] ? portrait[0] : avatar(role);
         return <div key={i} className={mine ? 'speech-row mine' : 'speech-row'}>
           <Image className={i === lead ? 'speech-avatar portrait-lead' : 'speech-avatar'}
-            src={`/avatars/${asset}.svg`} alt="" unoptimized loading="eager"
+            src={surveyPath(`/avatars/${asset}.svg`)} alt="" unoptimized loading="eager"
             width={mine ? 64 : 220} height={mine ? 64 : 240}/>
           <div className={mine ? 'speech mine' : 'speech'}>
             <strong>{speaker}</strong>

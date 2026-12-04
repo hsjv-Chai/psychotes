@@ -30,7 +30,7 @@ let connection: DatabaseSync | undefined;
 export function database() {
   const filename = process.env.SURVEY_DB_PATH;
   if (!filename) throw Error('数据库未连接');
-  const db = connection ??= new DatabaseSync(filename);
+  const db = connection ??= new DatabaseSync(filename, {readOnly: process.env.SURVEY_DB_READ_ONLY === '1'});
   return {
     prepare: (sql: string) => new PreparedStatement(db.prepare(sql)),
     batch(statements: PreparedStatement[]) {

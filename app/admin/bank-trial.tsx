@@ -1,5 +1,6 @@
 'use client';
 
+import {surveyPath} from '../../lib/survey/paths';
 import {useEffect, useRef, useState} from 'react';
 import type {Question} from '../../lib/survey/banks';
 import QuestionDialogue from '../question-dialogue';
@@ -17,7 +18,7 @@ export default function BankTrial({name, slot, questions}: Props) {
   return <main className="survey"><section className="question-sheet">
     <div className="row spread">
       <span className="badge">题库 {slot} · 管理员试答</span>
-      <a href="/admin">返回题库管理</a>
+      <a href={surveyPath('/admin')}>返回题库管理</a>
     </div>
     <p className="metadata">试答结果仅在当前页面保留。</p>
     {question ? <>

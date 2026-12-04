@@ -1,4 +1,5 @@
 'use client';
+import {surveyPath} from '../../lib/survey/paths';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {request} from '../../lib/survey/client';
@@ -61,7 +62,7 @@ function Importer({banks,done}:{banks:Slot[];done:()=>void}) {
     try {await request('/api/admin',{action:'import',slot,source,revision:existing?.revision});done();}
     catch(e){setErr((e as Error).message);setBusy(false);}
   }
-  return <div className="panel stack"><div className="row spread"><h2>导入正式题库</h2><a href="/题库 Markdown 导入规范.md" download>下载 Markdown 导入规范</a></div>
+  return <div className="panel stack"><div className="row spread"><h2>导入正式题库</h2><a href={surveyPath('/题库 Markdown 导入规范.md')} download>下载 Markdown 导入规范</a></div>
     <div className="row"><label>目标题库 <select disabled={busy} value={slot} onChange={e=>{setSlot(+e.target.value);setPreview(null);setErr('');}}>{Array.from({length:8},(_,i)=><option key={i} value={i+1}>题库 {i+1}</option>)}</select></label>
     <input type="file" aria-label="题库 Markdown 文件" accept=".md,text/markdown" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setPreview(null);setErr('');}}/>
     <button className="secondary" disabled={busy || !file} onClick={inspect}>预览文件</button></div>
@@ -128,6 +129,6 @@ export default function Dashboard() {
   const mode=selected ?? (banks.data?.length===8?'live':'demo');
   return <main className="admin"><div className="row spread"><h1>管理后台</h1><Link href="/">打开问卷首页</Link></div>
     <nav className="tabs" aria-label="管理功能">{tabs.map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</nav>
-    <ErrorBox error={banks.err} retry={banks.reload}/>{tab===0 ? banks.data ? <><section className="panel"><h2>正式题库</h2><p>已导入 {banks.data.length} / 8 个题库 · 首页当前使用{banks.data.length===8?'正式':'示例'}问卷</p><div className="bankgrid">{Array.from({length:8},(_,i)=>{const b=banks.data?.find(b=>b.slot===i+1);return <div className="slot" key={i}><small>题库 {i+1}</small><strong>{b?.name || '待导入'}</strong><div className="row"><small>{b?.count || 0} 题</small>{!!b?.count && <a href={`/admin?trial=${b.slot}`} aria-label={`试答题库 ${b.slot}`}>试答</a>}</div></div>;})}</div></section>{message && <p role="status">{message}</p>}<Importer banks={banks.data} done={()=>{setMessage('题库已成功导入。');banks.reload();}}/></> : !banks.err && '正在载入…' : <><label>数据来源 <select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="demo">示例问卷</option><option value="live">正式问卷</option></select></label>{tab===1 ? <Records key={mode} mode={mode}/> : <Statistics key={mode} mode={mode}/>}</>}
+    <ErrorBox error={banks.err} retry={banks.reload}/>{tab===0 ? banks.data ? <><section className="panel"><h2>正式题库</h2><p>已导入 {banks.data.length} / 8 个题库 · 首页当前使用{banks.data.length===8?'正式':'示例'}问卷</p><div className="bankgrid">{Array.from({length:8},(_,i)=>{const b=banks.data?.find(b=>b.slot===i+1);return <div className="slot" key={i}><small>题库 {i+1}</small><strong>{b?.name || '待导入'}</strong><div className="row"><small>{b?.count || 0} 题</small>{!!b?.count && <a href={surveyPath(`/admin?trial=${b.slot}`)} aria-label={`试答题库 ${b.slot}`}>试答</a>}</div></div>;})}</div></section>{message && <p role="status">{message}</p>}<Importer banks={banks.data} done={()=>{setMessage('题库已成功导入。');banks.reload();}}/></> : !banks.err && '正在载入…' : <><label>数据来源 <select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="demo">示例问卷</option><option value="live">正式问卷</option></select></label>{tab===1 ? <Records key={mode} mode={mode}/> : <Statistics key={mode} mode={mode}/>}</>}
   </main>;
 }
