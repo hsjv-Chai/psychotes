@@ -28,8 +28,13 @@ export const reasonOptions = [
 export const otherReason = 6;
 
 export type ReviewItem = { index: number; question: Drawn };
-export type ReviewAnswer = {index: number; focus: number; reason: number; other: string};
-export type OriginalSubmission = {receipt: string; review: ReviewItem[]; reviewComplete: boolean};
+export type OverallAnswer = {focus: number; reason: number; other: string};
+export type ReviewAnswer = OverallAnswer & {index: number};
+export type AnsweredItem = ReviewItem & {selected: number};
+export type OriginalSubmission = {receipt: string; reviewComplete: boolean} & (
+  | {scope: 'overall'; review: AnsweredItem[]}
+  | {scope: 'individual'; review: ReviewItem[]}
+);
 
 export function isChoice(value: unknown, count: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < count;

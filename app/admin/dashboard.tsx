@@ -1,30 +1,35 @@
 'use client';
+import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {request} from '../../lib/survey/client';
 import {letters, maxFileBytes, type Question,type Drawn,type Mode} from '../../lib/survey/banks';
-import {focusOptions, reasonOptions, type ReviewAnswer} from '../../lib/survey/follow-up';
+import {focusOptions, reasonOptions, type OverallAnswer, type ReviewAnswer} from '../../lib/survey/follow-up';
 type Slot = {slot:number;name:string;count:number;revision:string};
 type Preview = {name:string;questions:Question[]};
-type RecordRow = {receipt: string; submitted: number; reviewStatus: 'legacy' | 'pending' | 'complete'};
+type RecordRow = {receipt: string; submitted: number; reviewScope: 'overall' | 'individual' | null; reviewStatus: 'legacy' | 'pending' | 'complete'};
 type Detail = Omit<RecordRow, 'reviewStatus'> & {
   questions: Drawn[]; answers: number[]; aiUse: number | null;
-  reviewIndices: number[]; reviewAnswers: ReviewAnswer[]; reviewSubmitted: number | null;
+  overallAnswer: OverallAnswer | null; reviewIndices: number[]; reviewAnswers: ReviewAnswer[]; reviewSubmitted: number | null;
 };
 type Stat = {q:Drawn;votes:number[];current:boolean};
 const tabs = ['题库管理','答卷记录','选项统计'];
 const reviewStatusLabel = {legacy: '旧版答卷', pending: '回看待完成', complete: '回看已提交'};
+const scopeLabel = {overall: '整卷追问', individual: '逐题追问'};
 const fmt = (t:number)=> new Date(t).toLocaleString('zh-CN',{hour12:false});
 function useData<T>(url:string) {
-  const [data,setData]=useState<T|null>(null);
-  const [err,setErr]=useState('');
   const [revision,refresh]=useState(0);
+  const [result,setResult]=useState<{url:string; revision:number; data:T|null; err:string} | null>(null);
   useEffect(()=>{
     let active=true;
-    setData(null);setErr('');
-    request<T>(url).then(x=>{if(active)setData(x);}).catch(e=>{if(active)setErr(e.message);});
+    request<T>(url).then(data=>{
+      if(active) setResult({url, revision, data, err:''});
+    }).catch(e=>{
+      if(active) setResult({url, revision, data:null, err:e.message});
+    });
     return ()=>{active=false;};
   },[url,revision]);
-  return {data,err,reload:()=>refresh(x=>x+1)};
+  const current = result?.url === url && result.revision === revision ? result : null;
+  return {data:current?.data ?? null,err:current?.err ?? '',reload:()=>refresh(x=>x+1)};
 }
 function OptionText({question, index}:{question:Question;index:number}) {
   return <>{letters[index]}. {question.options[index]}{question.specialOptions?.includes(index) && <strong className="special-option">特殊标记</strong>}</>;
@@ -69,7 +74,7 @@ function Records({mode}:{mode:Mode}) {
   const [receipt,setReceipt]=useState('');
   const {data,err,reload}=useData<{records:RecordRow[];more:boolean}>(`/api/admin?tab=records&mode=${mode}&page=${page}`);
   if(receipt) return <RecordDetail mode={mode} receipt={receipt} back={()=>setReceipt('')}/>;
-  return <section className="panel"><h2>已提交答卷</h2><ErrorBox error={err} retry={reload}/>{data ? <>{!data.records.length && <p>暂无已提交的答卷。</p>}{data.records.map(row=><button key={row.receipt} className="record row spread" onClick={()=>setReceipt(row.receipt)}><code>{row.receipt}</code><span className="row"><small>{reviewStatusLabel[row.reviewStatus]}</small><span>{fmt(row.submitted)}</span></span></button>)}<div className="row controls"><button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>第 {page+1} 页<button className="secondary" disabled={!data.more} onClick={()=>setPage(page+1)}>下一页</button></div></> : !err && '正在载入…'}</section>;
+  return <section className="panel"><h2>已提交答卷</h2><ErrorBox error={err} retry={reload}/>{data ? <>{!data.records.length && <p>暂无已提交的答卷。</p>}{data.records.map(row=><button key={row.receipt} className="record row spread" onClick={()=>setReceipt(row.receipt)}><code>{row.receipt}</code><span className="row"><small>{row.reviewScope && scopeLabel[row.reviewScope] + ' · '}{reviewStatusLabel[row.reviewStatus]}</small><span>{fmt(row.submitted)}</span></span></button>)}<div className="row controls"><button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>第 {page+1} 页<button className="secondary" disabled={!data.more} onClick={()=>setPage(page+1)}>下一页</button></div></> : !err && '正在载入…'}</section>;
 }
 function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>void}) {
   const {data,err,reload}=useData<Detail>(`/api/admin?tab=detail&mode=${mode}&receipt=${receipt}`);
@@ -80,8 +85,10 @@ function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>voi
       <p>原题提交于 {fmt(data.submitted)}</p>
       {data.aiUse === null ? <p>旧版答卷，无评分和回看记录。</p> : <>
         <p>AI 使用强度　<strong>{data.aiUse} / 10</strong></p>
+        <h3>{data.reviewScope && scopeLabel[data.reviewScope]}</h3>
         <p>{data.reviewSubmitted === null ? '回看待完成' : `回看提交于 ${fmt(data.reviewSubmitted)}`}</p>
       </>}
+      {data.overallAnswer && <AnswerDetail answer={data.overallAnswer}/>}
       {data.questions.map((q, index) => {
         const review = data.reviewAnswers.find(answer => answer.index === index);
         const reviewed = data.reviewIndices.includes(index);
@@ -90,14 +97,17 @@ function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>voi
           <h3 className="question-stem">{q.stem}</h3>
           <p>原题首次选择　<OptionText question={q} index={data.answers[index]}/></p>
           <details><summary>全部选项</summary>{q.options.map((_, i) => <div key={i}><OptionText question={q} index={i}/></div>)}</details>
-          {review && <>
-            <p><strong>最看重的地方</strong>　{focusOptions[review.focus]}</p>
-            <p><strong>影响选择的原因</strong>　{reasonOptions[review.reason]}{review.other && `（${review.other}）`}</p>
-          </>}
+          {review && <AnswerDetail answer={review}/>}
         </div>;
       })}
     </>}
   </section>;
+}
+function AnswerDetail({answer}: {answer: OverallAnswer}) {
+  return <>
+    <p><strong>最看重的地方</strong>　{focusOptions[answer.focus]}</p>
+    <p><strong>影响选择的原因</strong>　{reasonOptions[answer.reason]}{answer.other && `（${answer.other}）`}</p>
+  </>;
 }
 function Statistics({mode}:{mode:Mode}) {
   const {data,err,reload}=useData<Stat[]>(`/api/admin?tab=stats&mode=${mode}`);
@@ -116,7 +126,7 @@ export default function Dashboard() {
   const [selected,setMode]=useState<Mode|null>(null);
   const [message,setMessage]=useState('');
   const mode=selected ?? (banks.data?.length===8?'live':'demo');
-  return <main className="admin"><div className="row spread"><h1>管理后台</h1><a href="/">打开问卷首页</a></div>
+  return <main className="admin"><div className="row spread"><h1>管理后台</h1><Link href="/">打开问卷首页</Link></div>
     <nav className="tabs" aria-label="管理功能">{tabs.map((name,i)=><button key={i} aria-pressed={tab===i} onClick={()=>setTab(i)}>{name}</button>)}</nav>
     <ErrorBox error={banks.err} retry={banks.reload}/>{tab===0 ? banks.data ? <><section className="panel"><h2>正式题库</h2><p>已导入 {banks.data.length} / 8 个题库 · 首页当前使用{banks.data.length===8?'正式':'示例'}问卷</p><div className="bankgrid">{Array.from({length:8},(_,i)=>{const b=banks.data?.find(b=>b.slot===i+1);return <div className="slot" key={i}><small>题库 {i+1}</small><strong>{b?.name || '待导入'}</strong><div className="row"><small>{b?.count || 0} 题</small>{!!b?.count && <a href={`/admin?trial=${b.slot}`} aria-label={`试答题库 ${b.slot}`}>试答</a>}</div></div>;})}</div></section>{message && <p role="status">{message}</p>}<Importer banks={banks.data} done={()=>{setMessage('题库已成功导入。');banks.reload();}}/></> : !banks.err && '正在载入…' : <><label>数据来源 <select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="demo">示例问卷</option><option value="live">正式问卷</option></select></label>{tab===1 ? <Records key={mode} mode={mode}/> : <Statistics key={mode} mode={mode}/>}</>}
   </main>;

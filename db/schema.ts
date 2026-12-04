@@ -15,6 +15,7 @@ export const forms = sqliteTable('forms', {
   receipt: text('receipt').notNull().unique(),
   submitted: integer('submitted'),
   aiUse: integer('ai_use'),
+  reviewScope: text('review_scope'),
   reviewIndices: text('review_indices'),
   reviewAnswers: text('review_answers'),
   reviewSubmitted: integer('review_submitted'),

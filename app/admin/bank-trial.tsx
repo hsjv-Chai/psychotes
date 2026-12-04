@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import type {Question} from '../../lib/survey/banks';
+import QuestionDialogue from '../question-dialogue';
 import QuestionOptions from '../question-options';
 
 type Props = {name: string; slot: number; questions: Question[]};
@@ -25,7 +26,7 @@ export default function BankTrial({name, slot, questions}: Props) {
         <span className="kicker">{name}</span>
         <span className="metadata">第 {step + 1} 题 / 共 {questions.length} 题</span>
       </div>
-      <h1 className="prompt question-stem" id="trial-prompt" tabIndex={-1} ref={heading}>{question.stem}</h1>
+      <QuestionDialogue question={question} selected={answers[step]} id="trial-prompt" heading={heading} title="情境与对话"/>
       <QuestionOptions options={question.options} selected={answers[step]} labelledBy="trial-prompt"
         onSelect={index => setAnswers(previous => previous.map((answer, position) => position === step ? index : answer))}/>
       <div className="row spread controls">

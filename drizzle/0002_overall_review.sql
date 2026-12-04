@@ -1,0 +1,1 @@
+ALTER TABLE `forms` ADD `review_scope` text;
