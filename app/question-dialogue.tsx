@@ -20,7 +20,9 @@ function parseLine(text: string) {
 export default function QuestionDialogue({question, selected, title, id, heading, review}: Props) {
   const lines = question.stem.split(/\r?\n/).map(line => parseLine(line.trim()));
   const Heading = review ? 'h3' : 'h1';
-  if (lines.every(line => line.kind === 'scene')) {
+  const isConversation = lines.some(line => line.kind === 'choice'
+    || (line.kind === 'speech' && /^[“「『"']/.test(line.words)));
+  if (!isConversation) {
     return <Heading className="prompt question-stem" id={id} tabIndex={-1} ref={heading}>{question.stem}</Heading>;
   }
   return <div className="dialogue">
