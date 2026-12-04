@@ -706,3 +706,70 @@ summary {
 .recap-options li { border-radius: 8px; padding: 8px 10px; overflow-wrap: anywhere; }
 .recap-options .picked { background: #eaf4e1; }
 .recap-options small { display: inline-block; margin-left: .6em; font-weight: bold; }
+
+.dialogue-heading {
+  display: flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dialogue-skip {
+  padding: 4px 9px;
+  color: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: .8125rem;
+}
+
+.speech-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  justify-self: start;
+  max-width: min(100%, 36rem);
+}
+
+.speech-row.mine {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+
+.speech-row .speech {
+  max-width: none;
+  min-width: 0;
+}
+
+.speech-avatar {
+  flex: 0 0 auto;
+  width: clamp(40px, 8vw, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #f0f4eb center top / cover no-repeat;
+}
+
+.dialogue-readable {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.dialogue-char {
+  opacity: 0;
+  animation: dialogue-character 1ms step-end forwards;
+}
+
+@keyframes dialogue-character {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogue-char { animation: none; opacity: 1; }
+}

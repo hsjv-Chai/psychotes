@@ -4,7 +4,6 @@ import {normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/s
 import {request} from '../lib/survey/client';
 import {isChoice, originalCount, reviewCount, type AnsweredItem, type OriginalSubmission, type ReviewItem} from '../lib/survey/follow-up';
 import QuestionDialogue from './question-dialogue';
-import QuestionOptions from './question-options';
 import {AIRating, ReviewQuestions, type ReviewResponse} from './survey-follow-up';
 
 type Form = {token: string; mode: Mode; questions: Drawn[]};
@@ -129,8 +128,7 @@ export default function Survey() {
       <div className="row spread"><span className="badge">{modeLabel(original.mode)}</span><span className="metadata">第 {original.step+1} 题 / 共 {originalCount} 题</span></div>
       <div className="segments" aria-hidden="true">{original.answers.map((a,i)=><i key={i} className={i===original.step?'now':a!==null?'filled':''}/>)}</div>
       <div className="kicker">{q.bank} · 单选</div>
-      <QuestionDialogue question={q} selected={original.answers[original.step]} id="prompt" heading={heading} title="情境与对话"/>
-      <QuestionOptions options={q.options} selected={original.answers[original.step]} labelledBy="prompt" disabled={busy}
+      <QuestionDialogue key={original.step} question={q} selected={original.answers[original.step]} id="prompt" heading={heading} title="情境与对话" disabled={busy}
         onSelect={index=>{const answers=[...original.answers];answers[original.step]=index;save({...original,answers});}}/>
       {notice}
       <div className="row spread controls"><button className="secondary" disabled={!original.step || busy} onClick={()=>save({...original,step:original.step-1})}>上一题</button><button className="primary" disabled={original.answers[original.step]===null || busy} onClick={()=>save({...original,step:original.step+1})}>下一题</button></div>

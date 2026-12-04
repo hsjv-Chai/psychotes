@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="avatar-svg" viewBox="43 17 134 160" role="img" aria-hidden="true">
+      <ellipse cx="110" cy="231" rx="62" ry="8" fill="rgba(63,52,44,.16)"/>
+      <path d="M98 118h24v22a12 12 0 0 1-24 0z" fill="#e4b183"/>
+      <path d="M56 230C48 190 58 157 88 143h44c30 13 40 47 32 87Z" fill="#f6f3ec"/>
+      <path d="M92 143l18 24 18-24 8 5-26 36-26-36Z" fill="#4e9c9a"/>
+      <path d="M110 156v62" stroke="#d8ccb8" stroke-width="3" opacity=".9"/>
+      <path d="M64 166c-9 20-9 34-7 44" stroke="#f6f3ec" stroke-width="21" fill="none" stroke-linecap="round"/>
+      <circle cx="57" cy="214" r="9.5" fill="#f4c9a1"/>
+      <path d="M158 164c9 13 5 25-6 27" stroke="#f6f3ec" stroke-width="21" fill="none" stroke-linecap="round"/>
+      <circle cx="147" cy="190" r="9.5" fill="#f4c9a1"/>
+      <path d="M94 146v15a16 16 0 0 0 32 0v-15" stroke="#3c4a52" stroke-width="3" fill="none"/>
+      <circle cx="110" cy="180" r="6.5" fill="#3c4a52"/>
+      <circle cx="110" cy="180" r="3" fill="#cfe0e6"/>
+      <rect x="139" y="172" width="14" height="3" rx="1.5" fill="#4e9c9a" transform="rotate(18 146 173)"/>
+      <circle cx="110" cy="88" r="45" fill="#f4c9a1"/>
+      <circle cx="66" cy="92" r="8.5" fill="#f4c9a1"/>
+      <circle cx="154" cy="92" r="8.5" fill="#f4c9a1"/>
+    <g class="eyes">
+      <g class="eye"><ellipse cx="93" cy="89" rx="4.6" ry="6.4" fill="#3f342c"/><circle cx="91.4" cy="86.6" r="1.6" fill="#fff8ef"/></g>
+      <g class="eye"><ellipse cx="127" cy="89" rx="4.6" ry="6.4" fill="#3f342c"/><circle cx="125.4" cy="86.6" r="1.6" fill="#fff8ef"/></g>
+    </g>
+      <path d="M84 74q9-3 17 0M119 74q8-3 17 0" stroke="#3f342c" stroke-width="2.8" fill="none" stroke-linecap="round" opacity=".7"/>
+      <ellipse cx="82" cy="104" rx="7" ry="4.4" fill="#f0a78d" opacity=".5"/>
+      <ellipse cx="138" cy="104" rx="7" ry="4.4" fill="#f0a78d" opacity=".5"/>
+      <path d="M100 106q10 8 20 0" stroke="#8a4b3a" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+      <path d="M65 80C64 48 84 27 110 27s46 21 45 53c-9-18-23-27-45-27S74 62 65 80Z" fill="#2f2a26"/></svg>
