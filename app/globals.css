@@ -789,3 +789,34 @@ summary {
   font-size: .9rem;
   color: var(--soft);
 }
+
+.survey-instructions {
+  position: fixed;
+  inset: 0;
+  width: min(500px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: clamp(20px, 5vw, 32px);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px #193d3426;
+}
+
+.survey-instructions::backdrop {
+  background: #112d2699;
+}
+
+.survey-instructions h2 {
+  margin: 0 0 10px;
+}
+
+.survey-instructions p {
+  margin: 0;
+}
+
+.instructions-actions {
+  justify-content: flex-end;
+  margin-top: 24px;
+}

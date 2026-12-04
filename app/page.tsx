@@ -13,6 +13,7 @@ type ReviewDraft = {phase: 'review'; token: string; mode: Mode; items: ReviewIte
 type OverallDraft = {phase: 'overall'; token: string; mode: Mode; items: AnsweredItem[]; response: ReviewResponse};
 type Draft = OriginalDraft | ReviewDraft | OverallDraft;
 const emptyResponse = (): ReviewResponse => ({focus: null, reason: null, other: ''});
+const description = '每道原题有四个选项，三个由 AI 生成，一个由人类撰写。请选择你认为最像人类语言的选项。';
 const draftKey = 'xinxing.form.v1';
 const percent = new Intl.NumberFormat('zh-CN', {style: 'percent', maximumFractionDigits: 1});
 const modeLabel = (mode:Mode) => mode === 'demo' ? '示例问卷' : '正式问卷';
@@ -47,6 +48,7 @@ export default function Survey() {
   const [storageWarning,warn] = useState(false);
   const lock = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const instructions = useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     try {
       const stored = JSON.parse(localStorage.getItem(draftKey) || 'null');
@@ -173,10 +175,22 @@ export default function Survey() {
     </section> : <>
       <section className="intro"><div className="intro-copy">
         <span className="badge">{mode ? modeLabel(mode) : '匿名问卷'}</span>
-        <h1>问卷</h1><p>每道原题有四个选项，三个由 AI 生成，一个由人类撰写。请选择你认为最像人类语言的选项。</p>
+        <h1>问卷</h1><p>{description}</p>
         {mode === 'demo' && <p className="metadata">示例题仅用于演示填写流程。</p>}
         <div className="facts"><span><b>8</b> 道单选题</span><span>匿名填写</span></div>
-        <button className="primary" disabled={busy} onClick={start}>{busy?'正在抽题…':'开始填写'}</button>{notice}
+        <button className="primary" disabled={busy} aria-haspopup="dialog"
+          onClick={() => instructions.current?.showModal()}>{busy?'正在抽题…':'开始填写'}</button>{notice}
+        <dialog className="survey-instructions" ref={instructions} aria-labelledby="instructions-title" aria-describedby="instructions-description">
+          <h2 id="instructions-title">作答说明</h2>
+          <p id="instructions-description">{description}</p>
+          <div className="row instructions-actions">
+            <button type="button" className="secondary" onClick={() => instructions.current?.close()}>返回</button>
+            <button type="button" className="primary" onClick={() => {
+              instructions.current?.close();
+              void start();
+            }}>进入第一题</button>
+          </div>
+        </dialog>
       </div><Print/></section>
       <section className="guide"><h2>填写须知</h2><div className="guides">
         <article><div className="guide-icon">◉</div><h3>每题选一项</h3><p>答完八道原题后先选择 AI 使用频率。提交原题后，回看全部八道回答，再回答两个关于选择依据的问题。</p></article>
