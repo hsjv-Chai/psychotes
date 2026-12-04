@@ -2,7 +2,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
 import {request} from '../lib/survey/client';
-import {isChoice, originalCount, reviewCount, type AnsweredItem, type OriginalSubmission, type ReviewItem} from '../lib/survey/follow-up';
+import {isChoice, originalCount, reviewCount, type AnsweredItem, type Completion, type OriginalSubmission, type ReviewItem} from '../lib/survey/follow-up';
 import QuestionDialogue from './question-dialogue';
 import {AIRating, ReviewQuestions, type ReviewResponse} from './survey-follow-up';
 
@@ -13,6 +13,7 @@ type OverallDraft = {phase: 'overall'; token: string; mode: Mode; items: Answere
 type Draft = OriginalDraft | ReviewDraft | OverallDraft;
 const emptyResponse = (): ReviewResponse => ({focus: null, reason: null, other: ''});
 const draftKey = 'xinxing.form.v1';
+const percent = new Intl.NumberFormat('zh-CN', {style: 'percent', maximumFractionDigits: 1});
 const modeLabel = (mode:Mode) => mode === 'demo' ? '示例问卷' : '正式问卷';
 
 function Print() {
@@ -39,7 +40,7 @@ function restoreDraft(stored: Draft | null): Draft | null {
 export default function Survey() {
   const [draft,setDraft] = useState<Draft|null>(null);
   const [mode,setMode] = useState<Mode|null>(null);
-  const [receipt,setReceipt] = useState('');
+  const [completion,setCompletion] = useState<Completion | null>(null);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [storageWarning,warn] = useState(false);
@@ -55,7 +56,7 @@ export default function Survey() {
     request<{mode:Mode}>('/api/survey').then(r=>setMode(r.mode)).catch(()=>setError('暂时无法获取问卷状态，可点击开始填写重试。'));
   },[]);
   const step = draft && 'step' in draft ? draft.step : null;
-  useEffect(()=>{ heading.current?.focus(); },[draft?.phase, step, draft?.token, receipt]);
+  useEffect(()=>{ heading.current?.focus(); },[draft?.phase, step, draft?.token, completion]);
   function save(next:Draft) {
     setDraft(next);
     try {localStorage.setItem(draftKey,JSON.stringify(next));} catch {warn(true);}
@@ -65,13 +66,13 @@ export default function Survey() {
     lock.current=true; setBusy(true); setError('');
     try {
       const form = await request<Form>('/api/survey',{action:'start'});
-      setMode(form.mode); setReceipt('');
+      setMode(form.mode); setCompletion(null);
       save({...form, phase: 'original', step: 0, answers: Array(originalCount).fill(null), aiUse: null});
     } catch(e){setError((e as Error).message);}
     finally {lock.current=false; setBusy(false);}
   }
-  function finish(receipt: string, mode: Mode) {
-    setMode(mode); setReceipt(receipt); setDraft(null);
+  function finish(result: Completion, mode: Mode) {
+    setMode(mode); setCompletion(result); setDraft(null);
     try {localStorage.removeItem(draftKey);} catch {warn(true);}
   }
   async function submitOriginal(draft: OriginalDraft) {
@@ -87,7 +88,7 @@ export default function Survey() {
       const result = await request<OriginalSubmission>('/api/survey',
         {action: 'submit-original', token: draft.token, answers: draft.answers, aiUse: draft.aiUse});
       if (result.reviewComplete) {
-        finish(result.receipt, draft.mode);
+        finish({receipt: result.receipt, score: result.score ?? null}, draft.mode);
       } else if (result.scope === 'overall') {
         save({phase: 'overall', token: draft.token, mode: draft.mode, items: result.review, response: emptyResponse()});
       } else {
@@ -111,8 +112,8 @@ export default function Survey() {
     try {
       const payload = draft.phase === 'overall' ? {review: draft.response}
         : {reviews: draft.items.map(({index}, position) => ({index, ...draft.responses[position]}))};
-      const result = await request<{receipt: string}>('/api/survey', {action: 'review', token: draft.token, ...payload});
-      finish(result.receipt, draft.mode);
+      const result = await request<Completion>('/api/survey', {action: 'review', token: draft.token, ...payload});
+      finish(result, draft.mode);
     } catch(e){setError((e as Error).message);}
     finally {lock.current=false;setBusy(false);}
   }
@@ -160,7 +161,15 @@ export default function Survey() {
           {review.step === reviewCount - 1 ? busy ? '正在提交…' : '提交回看' : '下一道回看'}
         </button>
       </div>
-    </section> : receipt ? <section className="question-sheet success"><span className="badge">{modeLabel(mode || 'demo')}</span><h1 ref={heading} tabIndex={-1}>答卷已提交</h1><p>回答已保存。感谢你的参与。</p><div className="receipt"><small>匿名答卷编号</small><code>{receipt}</code></div><button className="secondary" onClick={()=>setReceipt('')}>返回首页</button></section> : <>
+    </section> : completion ? <section className="question-sheet success">
+      <span className="badge">{modeLabel(mode || 'demo')}</span>
+      <h1 ref={heading} tabIndex={-1}>答卷已提交</h1>
+      {completion.score ? <p className="score">正确率 <strong>{percent.format(completion.score.correct / completion.score.total)}</strong>
+        <span>答对 {completion.score.correct} / {completion.score.total} 题</span>
+      </p> : <p>本份问卷没有标记正确选项的题目。</p>}
+      <div className="receipt"><small>匿名答卷编号</small><code>{completion.receipt}</code></div>
+      <button className="secondary" onClick={() => setCompletion(null)}>返回首页</button>
+    </section> : <>
       <section className="intro"><div className="intro-copy">
         <span className="badge">{mode ? modeLabel(mode) : '匿名问卷'}</span>
         <h1>问卷</h1><p>每道原题有四个选项，三个由 AI 生成，一个由人类撰写。请选择你认为最像人类语言的选项。</p>
@@ -169,7 +178,7 @@ export default function Survey() {
         <button className="primary" disabled={busy} onClick={start}>{busy?'正在抽题…':'开始填写'}</button>{notice}
       </div><Print/></section>
       <section className="guide"><h2>填写须知</h2><div className="guides">
-        <article><div className="guide-icon">◉</div><h3>每题选一项</h3><p>答完八道原题后先给 AI 使用强度打分。提交原题后，回看全部八道回答，再回答两个关于选择依据的问题。</p></article>
+        <article><div className="guide-icon">◉</div><h3>每题选一项</h3><p>答完八道原题后先选择 AI 使用频率。提交原题后，回看全部八道回答，再回答两个关于选择依据的问题。</p></article>
         <article><div className="guide-icon">◷</div><h3>随时接着填</h3><p>进度保存在当前浏览器，重新打开即可继续。</p></article>
         <article><div className="guide-icon">◇</div><h3>匿名提交</h3><p>无需姓名或账号，提交后会获得专属答卷编号。</p></article>
       </div></section></>}

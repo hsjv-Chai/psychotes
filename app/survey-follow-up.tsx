@@ -15,8 +15,8 @@ type RatingProps = {
 
 export function AIRating({heading, value, disabled, onSelect}: RatingProps) {
   return <>
-    <h1 className="follow-up-title" id="ai-rating" tabIndex={-1} ref={heading}>请给你使用 AI 的强度打分</h1>
-    <p className="metadata" id="ai-scale">从 0 到 10，使用强度从弱到强。</p>
+    <h1 className="follow-up-title" id="ai-rating" tabIndex={-1} ref={heading}>你最近使用 AI 的频率如何？</h1>
+    <p className="metadata" id="ai-scale">0 表示几乎不用，10 表示非常频繁。</p>
     <fieldset className="rating-scale" aria-labelledby="ai-rating" aria-describedby="ai-scale" disabled={disabled}>
       {Array.from({length: 11}, (_, score) => (
         <label key={score}>

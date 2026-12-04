@@ -31,7 +31,9 @@ export type ReviewItem = { index: number; question: Drawn };
 export type OverallAnswer = {focus: number; reason: number; other: string};
 export type ReviewAnswer = OverallAnswer & {index: number};
 export type AnsweredItem = ReviewItem & {selected: number};
-export type OriginalSubmission = {receipt: string; reviewComplete: boolean} & (
+export type SurveyScore = {correct: number; total: number};
+export type Completion = {receipt: string; score: SurveyScore | null};
+export type OriginalSubmission = {receipt: string; reviewComplete: boolean; score?: SurveyScore | null} & (
   | {scope: 'overall'; review: AnsweredItem[]}
   | {scope: 'individual'; review: ReviewItem[]}
 );

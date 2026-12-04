@@ -84,7 +84,7 @@ function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>voi
     {data && <>
       <p>原题提交于 {fmt(data.submitted)}</p>
       {data.aiUse === null ? <p>旧版答卷，无评分和回看记录。</p> : <>
-        <p>AI 使用强度　<strong>{data.aiUse} / 10</strong></p>
+        <p>AI 使用频率　<strong>{data.aiUse} / 10</strong></p>
         <h3>{data.reviewScope && scopeLabel[data.reviewScope]}</h3>
         <p>{data.reviewSubmitted === null ? '回看待完成' : `回看提交于 ${fmt(data.reviewSubmitted)}`}</p>
       </>}

@@ -778,3 +778,14 @@ summary {
 @media (prefers-reduced-motion: reduce) {
   .dialogue-char { animation: none; opacity: 1; }
 }
+
+.score strong {
+  padding-inline-start: .25em;
+  font-size: 2rem;
+}
+
+.score span {
+  display: block;
+  font-size: .9rem;
+  color: var(--soft);
+}
