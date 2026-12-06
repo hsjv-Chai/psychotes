@@ -1,6 +1,7 @@
 import type {Drawn} from './banks';
 
 export const originalCount = 8;
+export const aiUseChoiceCount = 11;
 export const reviewCount = 2;
 export const maxOtherLength = 120;
 

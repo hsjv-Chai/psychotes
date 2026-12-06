@@ -1,7 +1,7 @@
 import {database, json, newForm, readBody} from '../../../lib/survey/server';
 import {normalizeQuestion, publicQuestion, type Drawn} from '../../../lib/survey/banks';
 import {
-  focusOptions, isChoice, maxOtherLength, originalCount, otherReason, reasonOptions,
+  aiUseChoiceCount, focusOptions, isChoice, maxOtherLength, originalCount, otherReason, reasonOptions,
   type Completion, type OverallAnswer, type OriginalSubmission, type ReviewAnswer,
 } from '../../../lib/survey/follow-up';
 
@@ -47,7 +47,7 @@ async function submitOriginal(token: string, answers: unknown, aiUse: unknown) {
   if (!Array.isArray(answers) || answers.length !== originalCount || !answers.every(a => isChoice(a, 4))) {
     return json({error:'请为每道题选择一个选项。'},400);
   }
-  if (!isChoice(aiUse, 11)) return json({error:'请选择 0 到 10 的 AI 使用频率。若页面没有评分题，请刷新后继续。'},400);
+  if (!isChoice(aiUse, aiUseChoiceCount)) return json({error:'请选择 0 到 10 的 AI 使用频率。若页面没有评分题，请刷新后继续。'},400);
   const db = database();
   const [, lookup] = await db.batch([
     db.prepare("UPDATE forms SET answers=?, submitted=?, ai_use=?, review_scope='overall' WHERE token=? AND submitted IS NULL")

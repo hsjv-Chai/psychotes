@@ -885,3 +885,46 @@ summary {
   font-size: .85rem;
   font-weight: 650;
 }
+
+.frequency-histogram {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  margin: 20px 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(.75rem, 2.5vw, .9rem);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.frequency-plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: clamp(8rem, 26vw, 13rem);
+  padding-top: 1.6em;
+  border-bottom: 1px solid var(--line);
+}
+
+.frequency-column {
+  position: relative;
+  width: min(70%, 46px);
+  border-radius: 5px 5px 0 0;
+  background: #447358;
+}
+
+.frequency-column span {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  padding-bottom: .15em;
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.frequency-score {
+  display: block;
+  padding-top: .35em;
+  color: var(--soft);
+}

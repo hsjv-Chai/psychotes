@@ -3,7 +3,7 @@ import {surveyPath} from '../lib/survey/paths';
 import {useEffect, useRef, useState} from 'react';
 import {normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
 import {request} from '../lib/survey/client';
-import {isChoice, originalCount, reviewCount, type AnsweredItem, type Completion, type OriginalSubmission, type ReviewItem} from '../lib/survey/follow-up';
+import {aiUseChoiceCount, isChoice, originalCount, reviewCount, type AnsweredItem, type Completion, type OriginalSubmission, type ReviewItem} from '../lib/survey/follow-up';
 import QuestionDialogue from './question-dialogue';
 import {AIRating, ReviewQuestions, type ReviewResponse} from './survey-follow-up';
 
@@ -34,7 +34,7 @@ function restoreDraft(stored: Draft | null): Draft | null {
     && isChoice(stored.step, originalCount + 1)) {
     const questions = (stored.questions as Drawn[]).map(q => publicQuestion(normalizeQuestion(q)));
     return {...stored, phase: 'original', questions,
-      aiUse: isChoice(stored.aiUse, 11) ? stored.aiUse : null};
+      aiUse: isChoice(stored.aiUse, aiUseChoiceCount) ? stored.aiUse : null};
   }
   return null;
 }

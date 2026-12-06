@@ -199,10 +199,37 @@ function BankAccuracy({stats}: {stats: Stat[]}) {
   </section>;
 }
 
+function AIFrequency({mode}: {mode: Mode}) {
+  const {data, err, reload} = useData<{counts: number[]}>(`/api/admin?tab=ai-frequency&mode=${mode}`);
+  const counts = data?.counts ?? [];
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const max = Math.max(...counts, 1);
+
+  return <section className="panel" aria-labelledby="ai-frequency-title">
+    <h2 id="ai-frequency-title">AI 使用频率分布</h2>
+    <ErrorBox error={err} retry={reload}/>
+    {data ? <>
+      <p>共 {total} 份已填写频率并计入统计的答卷。</p>
+      {total > 0 ? <ul className="frequency-histogram" role="list" aria-label="各分值的答卷数">
+        {counts.map((count, score) => <li key={score} aria-label={`${score} 分，${count} 份`}>
+          <div className="frequency-plot" aria-hidden="true">
+            <div className="frequency-column" style={{height: `${count / max * 100}%`}}>
+              <span>{count}</span>
+            </div>
+          </div>
+          <span className="frequency-score" aria-hidden="true">{score}</span>
+        </li>)}
+      </ul> : <p>暂无可统计的频率回答。</p>}
+      <p className="metadata">0 分表示几乎不用，10 分表示非常频繁。</p>
+    </> : !err && <p>正在载入…</p>}
+  </section>;
+}
+
 function Statistics({mode}:{mode:Mode}) {
   const {data,err,reload}=useData<Stat[]>(`/api/admin?tab=stats&mode=${mode}`);
   const [slot,setSlot]=useState(1);
   return <>
+    <AIFrequency mode={mode}/>
     <ErrorBox error={err} retry={reload}/>
     {data ? <>
       <BankAccuracy stats={data}/>

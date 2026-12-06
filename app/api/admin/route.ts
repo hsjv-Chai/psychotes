@@ -1,5 +1,6 @@
 import {currentBanks, database, isAdmin, json, readBody} from '../../../lib/survey/server';
 import {demoBanks, normalizeQuestion, parseBank, type Drawn} from '../../../lib/survey/banks';
+import {aiUseChoiceCount, isChoice} from '../../../lib/survey/follow-up';
 
 export const dynamic = 'force-dynamic';
 const denied = () => json({error:'请使用管理员账号登录。'},403);
@@ -39,6 +40,16 @@ export async function GET(req: Request) {
       overallAnswer: row.reviewScope === 'overall' && row.reviewAnswers ? JSON.parse(row.reviewAnswers) : null,
       reviewAnswers: row.reviewScope !== 'overall' && row.reviewAnswers ? JSON.parse(row.reviewAnswers) : [],
     });
+  }
+  if (tab === 'ai-frequency') {
+    const {results} = await db.prepare(`SELECT ai_use AS score, COUNT(*) AS count FROM forms
+      WHERE mode=? AND submitted IS NOT NULL AND excluded_from_stats=0 AND ai_use IS NOT NULL
+      GROUP BY ai_use`).bind(mode).all<{score: number; count: number}>();
+    const counts = Array.from({length: aiUseChoiceCount}, () => 0);
+    for (const {score, count} of results) {
+      if (isChoice(score, aiUseChoiceCount)) counts[score] = count;
+    }
+    return json({counts});
   }
   if (tab === 'stats') {
     const banks = mode === 'demo' ? demoBanks : await currentBanks();

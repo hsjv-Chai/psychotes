@@ -1,5 +1,5 @@
 import type {Ref} from 'react';
-import {focusOptions, maxOtherLength, otherReason, reasonOptions, type AnsweredItem, type ReviewItem} from '../lib/survey/follow-up';
+import {aiUseChoiceCount, focusOptions, maxOtherLength, otherReason, reasonOptions, type AnsweredItem, type ReviewItem} from '../lib/survey/follow-up';
 import QuestionDialogue from './question-dialogue';
 import {letters} from '../lib/survey/banks';
 import QuestionOptions from './question-options';
@@ -18,7 +18,7 @@ export function AIRating({heading, value, disabled, onSelect}: RatingProps) {
     <h1 className="follow-up-title" id="ai-rating" tabIndex={-1} ref={heading}>你最近使用 AI 的频率如何？</h1>
     <p className="metadata" id="ai-scale">0 表示几乎不用，10 表示非常频繁。</p>
     <fieldset className="rating-scale" aria-labelledby="ai-rating" aria-describedby="ai-scale" disabled={disabled}>
-      {Array.from({length: 11}, (_, score) => (
+      {Array.from({length: aiUseChoiceCount}, (_, score) => (
         <label key={score}>
           <input type="radio" name="ai-use" checked={value === score} onChange={() => onSelect(score)}/>
           <span>{score}</span>
