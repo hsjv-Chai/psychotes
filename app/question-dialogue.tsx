@@ -3,7 +3,7 @@
 import {surveyPath} from '../lib/survey/paths';
 import Image from 'next/image';
 import {useEffect, useState, type Ref} from 'react';
-import type {Question} from '../lib/survey/banks';
+import {letters, type Question} from '../lib/survey/banks';
 import {demoPortrait} from './demo-portraits';
 import QuestionOptions from './question-options';
 
@@ -121,7 +121,7 @@ export default function QuestionDialogue({question, selected, title, id, heading
         const words = line.kind === 'speech' ? line.words
           : selected === null ? '在下方选择你的回复' : question.options[selected];
         const typing = playing && line.kind === 'speech';
-        const reply = line.kind === 'choice' && !empty && !review;
+        const reply = line.kind === 'choice' && selected !== null && !review;
         const role = speakerRole(speaker);
         const asset = mine ? 'you' : portrait && role === portrait[1] ? portrait[0] : avatar(role);
         return <div key={i} className={mine ? 'speech-row mine' : 'speech-row'}>
@@ -129,7 +129,7 @@ export default function QuestionDialogue({question, selected, title, id, heading
             src={surveyPath(`/avatars/${asset}.svg`)} alt="" unoptimized loading="eager"
             width={mine ? 64 : 220} height={mine ? 64 : 240}/>
           <div className={mine ? 'speech mine' : 'speech'}>
-            <strong>{speaker}</strong>
+            <strong>{reply ? `你的选择 · ${letters[selected]}` : speaker}</strong>
             <p className={empty ? 'unfilled' : undefined}>{typing
               ? <TypedText chars={timedLines[i].chars} interval={interval} delay={timedLines[i].start}/>
               : reply ? <TypedText key={selected} chars={characters(words)} interval={Math.min(22, 1500 / words.length)} delay={0}/>

@@ -9,7 +9,7 @@ type Props = {
 export default function QuestionOptions({options, selected, labelledBy, onSelect, disabled}: Props) {
   return <fieldset aria-labelledby={labelledBy} disabled={disabled}>
     {options.map((option, index) => (
-      <label className={selected === index ? 'option selected' : 'option'} key={index}>
+      <label className="option" key={index}>
         <input type="radio" name={labelledBy} checked={selected === index} onChange={() => onSelect(index)}/>
         <b>{String.fromCharCode(65 + index)}</b><span>{option}</span>
       </label>
