@@ -17,17 +17,17 @@ export async function GET(req: Request) {
   }
   if (tab === 'records') {
     const page = Math.max(0, parseInt(params.get('page') || '0',10) || 0);
-    const rows = await db.prepare(`SELECT receipt, submitted,
+    const rows = await db.prepare(`SELECT receipt, submitted, excluded_from_stats AS excluded,
       CASE WHEN review_scope IS NULL AND review_indices IS NULL THEN 'legacy' WHEN review_submitted IS NULL THEN 'pending' ELSE 'complete' END AS reviewStatus,
       CASE WHEN review_scope='overall' THEN 'overall' WHEN review_indices IS NOT NULL THEN 'individual' END AS reviewScope
       FROM forms WHERE mode=? AND submitted IS NOT NULL ORDER BY submitted DESC, receipt LIMIT 31 OFFSET ?`).bind(mode,page*30).all();
     return json({records:rows.results.slice(0,30),more:rows.results.length>30});
   }
   if (tab === 'detail') {
-    const row = await db.prepare(`SELECT questions, answers, submitted, receipt,
+    const row = await db.prepare(`SELECT questions, answers, submitted, receipt, excluded_from_stats AS excluded,
       ai_use AS aiUse, review_scope AS reviewScope, review_indices AS reviewIndices, review_answers AS reviewAnswers, review_submitted AS reviewSubmitted
       FROM forms WHERE mode=? AND receipt=? AND submitted IS NOT NULL`).bind(mode,params.get('receipt') || '').first<{
-      questions: string; answers: string; submitted: number; receipt: string; aiUse: number | null;
+      questions: string; answers: string; submitted: number; receipt: string; excluded: number; aiUse: number | null;
       reviewScope: string | null; reviewIndices: string | null; reviewAnswers: string | null; reviewSubmitted: number | null;
     }>();
     if (!row) return json({error:'没有找到这份答卷。'},404);
@@ -48,7 +48,8 @@ export async function GET(req: Request) {
       stats.set(identity(q),{q,votes:[0,0,0,0],current:true});
     }
     const rows = await db.prepare(`SELECT q.value AS question, json_extract(f.answers,'$[' || q.key || ']') AS choice, count(*) AS n
-      FROM forms f, json_each(f.questions) q WHERE f.mode=? AND f.submitted IS NOT NULL GROUP BY q.value,choice`).bind(mode).all<{question:string;choice:number;n:number}>();
+      FROM forms f, json_each(f.questions) q
+      WHERE f.mode=? AND f.submitted IS NOT NULL AND f.excluded_from_stats=0 GROUP BY q.value,choice`).bind(mode).all<{question:string;choice:number;n:number}>();
     for (const row of rows.results) {
       const q = normalizeQuestion(JSON.parse(row.question) as Drawn);
       const key = identity(q);
@@ -64,6 +65,15 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!await isAdmin()) return denied();
   const b = await readBody(req);
+  if (b?.action === 'set-record-exclusion') {
+    const {mode, receipt, excluded} = b;
+    if ((mode !== 'live' && mode !== 'demo') || typeof receipt !== 'string' || !receipt || typeof excluded !== 'boolean') {
+      return json({error:'无效的答卷标记请求。'},400);
+    }
+    const change = await database().prepare('UPDATE forms SET excluded_from_stats=? WHERE mode=? AND receipt=? AND submitted IS NOT NULL')
+      .bind(excluded ? 1 : 0, mode, receipt).run();
+    return change.meta.changes ? json({excluded}) : json({error:'没有找到这份答卷。'},404);
+  }
   if (!b || typeof b.slot !== 'number' || !Number.isInteger(b.slot) || b.slot<1 || b.slot>8 || typeof b.source !== 'string') return json({error:'请选择题库和 Markdown 文件。'},400);
   let bank;
   try { bank = parseBank(b.source); } catch (e) {return json({error:(e as Error).message},400);}

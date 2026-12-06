@@ -879,3 +879,13 @@ summary {
     margin-bottom: 4px;
   }
 }
+
+.record-flag {
+  display: inline-block;
+  padding: 2px 8px;
+  color: #714421;
+  background: #f7ede1;
+  border-radius: 6px;
+  font-size: .85rem;
+  font-weight: 650;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `forms` ADD `excluded_from_stats` integer DEFAULT false NOT NULL;

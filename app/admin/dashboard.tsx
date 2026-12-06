@@ -7,7 +7,7 @@ import {letters, maxFileBytes, type Question,type Drawn,type Mode} from '../../l
 import {focusOptions, originalCount, reasonOptions, type OverallAnswer, type ReviewAnswer} from '../../lib/survey/follow-up';
 type Slot = {slot:number;name:string;count:number;revision:string};
 type Preview = {name:string;questions:Question[]};
-type RecordRow = {receipt: string; submitted: number; reviewScope: 'overall' | 'individual' | null; reviewStatus: 'legacy' | 'pending' | 'complete'};
+type RecordRow = {receipt: string; submitted: number; excluded: number; reviewScope: 'overall' | 'individual' | null; reviewStatus: 'legacy' | 'pending' | 'complete'};
 type Detail = Omit<RecordRow, 'reviewStatus'> & {
   questions: Drawn[]; answers: number[]; aiUse: number | null;
   overallAnswer: OverallAnswer | null; reviewIndices: number[]; reviewAnswers: ReviewAnswer[]; reviewSubmitted: number | null;
@@ -75,16 +75,66 @@ function Records({mode}:{mode:Mode}) {
   const [page,setPage]=useState(0);
   const [receipt,setReceipt]=useState('');
   const {data,err,reload}=useData<{records:RecordRow[];more:boolean}>(`/api/admin?tab=records&mode=${mode}&page=${page}`);
-  if(receipt) return <RecordDetail mode={mode} receipt={receipt} back={()=>setReceipt('')}/>;
-  return <section className="panel"><h2>已提交答卷</h2><ErrorBox error={err} retry={reload}/>{data ? <>{!data.records.length && <p>暂无已提交的答卷。</p>}{data.records.map(row=><button key={row.receipt} className="record row spread" onClick={()=>setReceipt(row.receipt)}><code>{row.receipt}</code><span className="row"><small>{row.reviewScope && scopeLabel[row.reviewScope] + ' · '}{reviewStatusLabel[row.reviewStatus]}</small><span>{fmt(row.submitted)}</span></span></button>)}<div className="row controls"><button className="secondary" disabled={!page} onClick={()=>setPage(page-1)}>上一页</button>第 {page+1} 页<button className="secondary" disabled={!data.more} onClick={()=>setPage(page+1)}>下一页</button></div></> : !err && '正在载入…'}</section>;
+  if (receipt) return <RecordDetail mode={mode} receipt={receipt} back={() => setReceipt('')} onExclusionChange={reload}/>;
+  return <section className="panel">
+    <h2>已提交答卷</h2>
+    <ErrorBox error={err} retry={reload}/>
+    {data ? <>
+      {!data.records.length && <p>暂无已提交的答卷。</p>}
+      {data.records.map(row => <button key={row.receipt} className="record row spread" onClick={() => setReceipt(row.receipt)}>
+        <code>{row.receipt}</code>
+        <span className="row">
+          {!!row.excluded && <small className="record-flag">问题卷</small>}
+          <small>{row.reviewScope && scopeLabel[row.reviewScope] + ' · '}{reviewStatusLabel[row.reviewStatus]}</small>
+          <span>{fmt(row.submitted)}</span>
+        </span>
+      </button>)}
+      <div className="row controls">
+        <button className="secondary" disabled={!page} onClick={() => setPage(page - 1)}>上一页</button>
+        第 {page + 1} 页
+        <button className="secondary" disabled={!data.more} onClick={() => setPage(page + 1)}>下一页</button>
+      </div>
+    </> : !err && '正在载入…'}
+  </section>;
 }
-function RecordDetail({mode,receipt,back}:{mode:Mode;receipt:string;back:()=>void}) {
+function RecordDetail({mode, receipt, back, onExclusionChange}: {
+  mode: Mode; receipt: string; back: () => void; onExclusionChange: () => void;
+}) {
   const {data,err,reload}=useData<Detail>(`/api/admin?tab=detail&mode=${mode}&receipt=${receipt}`);
+  const [savedExclusion, setSavedExclusion] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const excluded = savedExclusion ?? Boolean(data?.excluded);
+
+  async function toggleExclusion() {
+    setSaving(true);
+    setSaveError('');
+    try {
+      const result = await request<{excluded: boolean}>('/api/admin',
+        {action: 'set-record-exclusion', mode, receipt, excluded: !excluded});
+      setSavedExclusion(result.excluded);
+      onExclusionChange();
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return <section className="panel">
     <button className="secondary" onClick={back}>返回答卷列表</button>
     <h2>答卷详情</h2><code>{receipt}</code><ErrorBox error={err} retry={reload}/>
     {data && <>
       <p>原题提交于 {fmt(data.submitted)}</p>
+      <div className="row">
+        <span className={excluded ? 'record-flag' : 'metadata'} role="status">
+          {excluded ? '问题卷 · 已排除统计' : '计入统计'}
+        </span>
+        <button type="button" className="secondary" disabled={saving} onClick={toggleExclusion}>
+          {excluded ? '取消问题卷标记' : '标记为问题卷'}
+        </button>
+      </div>
+      <ErrorBox error={saveError}/>
       {data.aiUse === null ? <p>旧版答卷，无评分和回看记录。</p> : <>
         <p>AI 使用频率　<strong>{data.aiUse} / 10</strong></p>
         <h3>{data.reviewScope && scopeLabel[data.reviewScope]}</h3>
@@ -130,7 +180,7 @@ function BankAccuracy({stats}: {stats: Stat[]}) {
 
   return <section className="panel bank-accuracy" aria-labelledby="bank-accuracy-title">
     <h2 id="bank-accuracy-title">各题库总正确率</h2>
-    <p>按已提交原题的作答统计，包含题库的历史版本。未标记正确选项的题目不计入。</p>
+    <p>按计入统计的答卷计算，包含题库的历史版本。仅统计设有正确选项标记的题目。</p>
     <ul className="accuracy-comparison">
       {banks.map(({slot, name, total, correct}) => {
         const rate = total ? correct / total : null;
@@ -162,7 +212,7 @@ function Statistics({mode}:{mode:Mode}) {
             {Array.from({length: originalCount}, (_, i) => <option key={i} value={i + 1}>题库 {i + 1}</option>)}
           </select>
         </div>
-        <p>占比按实际抽到并提交该题的答卷数计算。</p>
+        <p>占比按实际抽到并提交该题、且计入统计的答卷数计算。</p>
         {!data.some(s => s.q.slot === slot) && <p>这个题库暂无题目。</p>}
         {data.filter(s => s.q.slot === slot).map(({q, votes, current}, index) => {
           const total = votes.reduce((sum, count) => sum + count, 0);
