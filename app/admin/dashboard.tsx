@@ -74,10 +74,41 @@ function Importer({banks,done}:{banks:Slot[];done:()=>void}) {
 function Records({mode}:{mode:Mode}) {
   const [page,setPage]=useState(0);
   const [receipt,setReceipt]=useState('');
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   const {data,err,reload}=useData<{records:RecordRow[];more:boolean}>(`/api/admin?tab=records&mode=${mode}&page=${page}`);
+  async function downloadRecords() {
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const response = await fetch(surveyPath(`/api/admin?tab=export&mode=${mode}`));
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('text/csv')) {
+        throw new Error('下载失败，请确认管理员登录状态后重试。');
+      }
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(await response.blob());
+      link.href = url;
+      link.download = `psychotes-${mode}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setDownloadError((error as Error).message);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   if (receipt) return <RecordDetail mode={mode} receipt={receipt} back={() => setReceipt('')} onExclusionChange={reload}/>;
   return <section className="panel">
-    <h2>已提交答卷</h2>
+    <div className="row spread">
+      <h2>已提交答卷</h2>
+      <button className="secondary" type="button" onClick={downloadRecords} disabled={downloading}>
+        {downloading ? '正在导出…' : '下载有效答卷 CSV'}
+      </button>
+    </div>
+    <ErrorBox error={downloadError}/>
     <ErrorBox error={err} retry={reload}/>
     {data ? <>
       {!data.records.length && <p>暂无已提交的答卷。</p>}

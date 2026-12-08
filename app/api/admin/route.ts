@@ -1,5 +1,6 @@
 import {currentBanks, database, isAdmin, json, readBody} from '../../../lib/survey/server';
 import {demoBanks, normalizeQuestion, parseBank, type Drawn} from '../../../lib/survey/banks';
+import {surveyCsv, type ExportRecord} from '../../../lib/survey/csv-export';
 import {aiUseChoiceCount, isChoice} from '../../../lib/survey/follow-up';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,17 @@ export async function GET(req: Request) {
       CASE WHEN review_scope='overall' THEN 'overall' WHEN review_indices IS NOT NULL THEN 'individual' END AS reviewScope
       FROM forms WHERE mode=? AND submitted IS NOT NULL ORDER BY submitted DESC, receipt LIMIT 31 OFFSET ?`).bind(mode,page*30).all();
     return json({records:rows.results.slice(0,30),more:rows.results.length>30});
+  }
+  if (tab === 'export') {
+    const {results} = await db.prepare(`SELECT receipt, submitted, questions, answers, ai_use AS aiUse,
+      review_scope AS reviewScope, review_answers AS reviewAnswers, review_submitted AS reviewSubmitted
+      FROM forms WHERE mode=? AND submitted IS NOT NULL AND excluded_from_stats=0
+      ORDER BY submitted, receipt`).bind(mode).all<ExportRecord>();
+    return new Response(surveyCsv(results), {headers: {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="psychotes-${mode}.csv"`,
+      'Cache-Control': 'private, no-store',
+    }});
   }
   if (tab === 'detail') {
     const row = await db.prepare(`SELECT questions, answers, submitted, receipt, excluded_from_stats AS excluded,
