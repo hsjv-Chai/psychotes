@@ -1,5 +1,6 @@
 import {database, json, newForm, readBody} from '../../../lib/survey/server';
 import {normalizeQuestion, publicQuestion, type Drawn} from '../../../lib/survey/banks';
+import {surveyCollectionClosed, surveyClosedMessage} from '../../../lib/survey/collection';
 import {
   aiUseChoiceCount, focusOptions, isChoice, maxOtherLength, originalCount, otherReason, reasonOptions,
   type Completion, type OverallAnswer, type OriginalSubmission, type ReviewAnswer,
@@ -9,10 +10,11 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const count = await database().prepare('SELECT COUNT(*) n FROM banks').first<number>('n');
-  return json({mode:count === originalCount ? 'live' : 'demo'});
+  return json({mode:count === originalCount ? 'live' : 'demo', closed:surveyCollectionClosed});
 }
 
 export async function POST(req: Request) {
+  if (surveyCollectionClosed) return json({error:surveyClosedMessage}, 410);
   const body = await readBody(req);
   if (body?.action === 'start') return json(await newForm(), 201);
   if (!body || typeof body.token !== 'string') return json({error:'无效的答卷请求。'},400);

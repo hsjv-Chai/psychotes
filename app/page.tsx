@@ -3,6 +3,7 @@ import {surveyPath} from '../lib/survey/paths';
 import {useEffect, useRef, useState} from 'react';
 import {normalizeQuestion, publicQuestion, type Drawn, type Mode} from '../lib/survey/banks';
 import {request} from '../lib/survey/client';
+import {surveyCollectionClosed, surveyClosedMessage} from '../lib/survey/collection';
 import {aiUseChoiceCount, isChoice, originalCount, reviewCount, type AnsweredItem, type Completion, type OriginalSubmission, type ReviewItem} from '../lib/survey/follow-up';
 import QuestionDialogue from './question-dialogue';
 import {AIRating, ReviewQuestions, type ReviewResponse} from './survey-follow-up';
@@ -40,6 +41,15 @@ function restoreDraft(stored: Draft | null): Draft | null {
 }
 
 export default function Survey() {
+  return <><main className="survey">
+    {surveyCollectionClosed ? <section className="question-sheet success">
+      <h1>问卷</h1>
+      <p>{surveyClosedMessage}</p>
+    </section> : <SurveyForm/>}
+  </main><footer><span>问卷</span><a href={surveyPath('/admin')}>管理后台</a></footer></>;
+}
+
+function SurveyForm() {
   const [draft,setDraft] = useState<Draft|null>(null);
   const [mode,setMode] = useState<Mode|null>(null);
   const [completion,setCompletion] = useState<Completion | null>(null);
@@ -127,7 +137,7 @@ export default function Survey() {
   const overall = draft?.phase === 'overall' ? draft : null;
   const q = original?.questions[original.step];
   const review = draft?.phase === 'review' ? draft : null;
-  return <><main className="survey">
+  return <>
     {original && q ? <section className="question-sheet">
       <div className="row spread"><span className="badge">{modeLabel(original.mode)}</span><span className="metadata">第 {original.step+1} 题 / 共 {originalCount} 题</span></div>
       <div className="segments" aria-hidden="true">{original.answers.map((a,i)=><i key={i} className={i===original.step?'now':a!==null?'filled':''}/>)}</div>
@@ -197,5 +207,5 @@ export default function Survey() {
         <article><div className="guide-icon">◷</div><h3>随时接着填</h3><p>进度保存在当前浏览器，重新打开即可继续。</p></article>
         <article><div className="guide-icon">◇</div><h3>匿名提交</h3><p>无需姓名或账号，提交后会获得专属答卷编号。</p></article>
       </div></section></>}
-  </main><footer><span>问卷</span><a href={surveyPath('/admin')}>管理后台</a></footer></>;
+  </>;
 }
